@@ -39,7 +39,10 @@ class CounsellorAvailability(Base, TimestampMixin):
         Integer, ForeignKey("counsellor_profiles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     day_of_week: Mapped[int] = mapped_column(Integer, nullable=False)  # 0..6
-    period: Mapped[AvailabilityPeriod] = mapped_column(SAEnum(AvailabilityPeriod), nullable=False)
+    period: Mapped[AvailabilityPeriod] = mapped_column(
+        SAEnum(AvailabilityPeriod, values_callable=lambda e: [m.value for m in e]),
+        nullable=False,
+    )
     start_time: Mapped[str] = mapped_column(String(5), nullable=False)   # HH:MM
     end_time: Mapped[str] = mapped_column(String(5), nullable=False)     # HH:MM
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

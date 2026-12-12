@@ -28,7 +28,10 @@ class ContactEnquiry(Base, TimestampMixin):
     subject: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[EnquiryStatus] = mapped_column(
-        SAEnum(EnquiryStatus), default=EnquiryStatus.NEW, nullable=False, index=True
+        SAEnum(EnquiryStatus, values_callable=lambda e: [m.value for m in e]),
+        default=EnquiryStatus.NEW,
+        nullable=False,
+        index=True,
     )
     admin_response: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     responded_by_id: Mapped[Optional[int]] = mapped_column(

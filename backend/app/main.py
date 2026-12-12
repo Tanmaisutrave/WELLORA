@@ -3,7 +3,7 @@ WELLORA FastAPI application entry point.
 """
 from __future__ import annotations
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
@@ -49,8 +49,25 @@ app.include_router(api_router)
 
 
 # ---------------------------------------------------------------------------
-# Health check
+# Root & Health check
 # ---------------------------------------------------------------------------
+@app.get("/", tags=["Health"], include_in_schema=False)
+def root():
+    return {
+        "name": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "status": "ok",
+        "health": "/health",
+        "docs": "/docs",
+        "api_prefix": "/api/v1",
+    }
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @app.get("/health", tags=["Health"])
 def health_check():
     return {"status": "ok", "version": settings.APP_VERSION, "environment": settings.ENVIRONMENT}

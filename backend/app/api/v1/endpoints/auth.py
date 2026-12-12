@@ -170,7 +170,7 @@ def refresh_token(payload: RefreshRequest, db: Session = Depends(get_db)):
         )
     ).scalar_one_or_none()
 
-    if not stored or stored.expires_at < datetime.now(timezone.utc).isoformat():
+    if not stored or stored.expires_at < now_iso():
         raise HTTPException(status_code=401, detail="Refresh token expired or revoked.")
 
     user = db.get(User, stored.user_id)
@@ -280,8 +280,8 @@ def get_me(current_user: User = Depends(get_current_user), db: Session = Depends
 # ---------------------------------------------------------------------------
 def _store_refresh_token(db: Session, user_id: int, token: str) -> None:
     decoded = decode_token(token)
-    expires_iso = datetime.fromtimestamp(decoded["exp"], tz=timezone.utc).isoformat()
-    created_iso = datetime.now(timezone.utc).isoformat()
+    expires_iso = datetime.fromtimestamp(decoded["exp"], tz=timezone.utc).isoformat(timespec="seconds")
+    created_iso = now_iso()
     rt = RefreshToken(
         user_id=user_id,
         token_hash=hash_token(token),

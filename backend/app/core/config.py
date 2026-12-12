@@ -8,6 +8,7 @@ import os
 from typing import List
 from pydantic_settings import BaseSettings
 from pydantic import field_validator, model_validator
+from sqlalchemy.engine import URL
 
 
 class Settings(BaseSettings):
@@ -35,15 +36,22 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def assemble_db_url(cls, v: str, info) -> str:
-        if v:
-            return v
+        if isinstance(v, str) and v.strip():
+            return v.strip()
         data = info.data
         host = data.get("DB_HOST", "localhost")
-        port = data.get("DB_PORT", 3306)
+        port = int(data.get("DB_PORT", 3306))
         user = data.get("DB_USER", "root")
         password = data.get("DB_PASSWORD", "")
         name = data.get("DB_NAME", "wellora_db")
-        return f"mysql+pymysql://{user}:{password}@{host}:{port}/{name}"
+        return URL.create(
+            drivername="mysql+pymysql",
+            username=user,
+            password=password if password != "" else None,
+            host=host,
+            port=port,
+            database=name,
+        ).render_as_string(hide_password=False)
 
     # CORS
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
