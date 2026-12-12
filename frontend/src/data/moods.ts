@@ -1,0 +1,41 @@
+import type { MoodEntry } from '../types';
+
+export const mockMoodEntries: MoodEntry[] = [
+  { id: 'mood-001', studentId: 'stu-001', date: '2026-11-25', mood: 3, label: 'Okay', notes: 'Feeling neutral today, session helped', factors: ['counselling', 'academic-pressure'] },
+  { id: 'mood-002', studentId: 'stu-001', date: '2026-11-26', mood: 3, label: 'Okay', factors: ['study'] },
+  { id: 'mood-003', studentId: 'stu-001', date: '2026-11-27', mood: 4, label: 'Good', notes: 'Better after some rest', factors: ['sleep', 'exercise'] },
+  { id: 'mood-004', studentId: 'stu-001', date: '2026-11-28', mood: 4, label: 'Good', factors: ['social'] },
+  { id: 'mood-005', studentId: 'stu-001', date: '2026-11-29', mood: 2, label: 'Low', notes: 'Assignment deadline stress', factors: ['academic-pressure', 'lack-of-sleep'] },
+  { id: 'mood-006', studentId: 'stu-001', date: '2026-11-30', mood: 3, label: 'Okay', factors: ['study'] },
+  { id: 'mood-007', studentId: 'stu-001', date: '2026-12-01', mood: 4, label: 'Good', factors: ['social', 'exercise'] },
+  { id: 'mood-008', studentId: 'stu-001', date: '2026-12-02', mood: 5, label: 'Excellent', notes: 'Great day, submitted assignment', factors: ['achievement', 'social'] },
+  { id: 'mood-009', studentId: 'stu-001', date: '2026-12-03', mood: 4, label: 'Good', factors: ['mindfulness'] },
+  { id: 'mood-010', studentId: 'stu-001', date: '2026-12-04', mood: 3, label: 'Okay', factors: ['study'] },
+  { id: 'mood-011', studentId: 'stu-001', date: '2026-12-05', mood: 4, label: 'Good', notes: 'Workshop was really helpful', factors: ['workshop', 'counselling'] },
+  { id: 'mood-012', studentId: 'stu-001', date: '2026-12-06', mood: 4, label: 'Good', factors: ['mindfulness', 'exercise'] },
+  { id: 'mood-013', studentId: 'stu-001', date: '2026-12-07', mood: 3, label: 'Okay', factors: ['academic-pressure'] },
+  { id: 'mood-014', studentId: 'stu-001', date: '2026-12-08', mood: 4, label: 'Good', factors: ['training', 'social'] },
+  { id: 'mood-015', studentId: 'stu-001', date: '2026-12-09', mood: 5, label: 'Excellent', notes: 'Feeling really good today', factors: ['mindfulness', 'achievement', 'social'] },
+  { id: 'mood-016', studentId: 'stu-001', date: '2026-12-10', mood: 4, label: 'Good', factors: ['workshop', 'sleep'] },
+  { id: 'mood-017', studentId: 'stu-001', date: '2026-12-11', mood: 4, label: 'Good', factors: ['mindfulness'] },
+];
+
+export const moodTrendData = [
+  { date: 'Nov 25', mood: 3, label: 'Okay' },
+  { date: 'Nov 26', mood: 3, label: 'Okay' },
+  { date: 'Nov 27', mood: 4, label: 'Good' },
+  { date: 'Nov 28', mood: 4, label: 'Good' },
+  { date: 'Nov 29', mood: 2, label: 'Low' },
+  { date: 'Nov 30', mood: 3, label: 'Okay' },
+  { date: 'Dec 01', mood: 4, label: 'Good' },
+  { date: 'Dec 02', mood: 5, label: 'Excellent' },
+  { date: 'Dec 03', mood: 4, label: 'Good' },
+  { date: 'Dec 04', mood: 3, label: 'Okay' },
+  { date: 'Dec 05', mood: 4, label: 'Good' },
+  { date: 'Dec 06', mood: 4, label: 'Good' },
+  { date: 'Dec 07', mood: 3, label: 'Okay' },
+  { date: 'Dec 08', mood: 4, label: 'Good' },
+  { date: 'Dec 09', mood: 5, label: 'Excellent' },
+  { date: 'Dec 10', mood: 4, label: 'Good' },
+  { date: 'Dec 11', mood: 4, label: 'Good' },
+];
