@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Heart } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+import { WelloraLogo } from '../common/WelloraLogo';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const navLinks = [
@@ -36,7 +37,7 @@ export const PublicNavbar: React.FC = () => {
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2 group">
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center group-hover:bg-primary-800 transition-colors">
-                <Heart size={16} className="text-white fill-white" />
+                <WelloraLogo size={20} className="text-white" />
               </div>
               <span className="font-heading font-bold text-xl text-primary tracking-tight">WELLORA</span>
             </Link>

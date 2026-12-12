@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, GraduationCap, Stethoscope, ShieldCheck, Info } from 'lucide-react';
+import { GraduationCap, Stethoscope, ShieldCheck, Info } from 'lucide-react';
+import { WelloraLogo } from '../../components/common/WelloraLogo';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -64,7 +65,7 @@ export const Login: React.FC<LoginProps> = ({ defaultRole = 'student' }) => {
       <div className="hidden lg:flex lg:w-5/12 bg-primary flex-col justify-between p-12">
         <Link to="/" className="flex items-center gap-2">
           <div className="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center">
-            <Heart size={18} className="text-white fill-white" />
+            <WelloraLogo size={22} className="text-white" />
           </div>
           <span className="font-heading font-bold text-xl text-white">WELLORA</span>
         </Link>
@@ -87,7 +88,7 @@ export const Login: React.FC<LoginProps> = ({ defaultRole = 'student' }) => {
         <div className="w-full max-w-md">
           <Link to="/" className="flex items-center gap-2 mb-8 lg:hidden">
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Heart size={15} className="text-white fill-white" />
+              <WelloraLogo size={19} className="text-white" />
             </div>
             <span className="font-heading font-bold text-primary">WELLORA</span>
           </Link>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Settings, Activity, BarChart2, Bell, Mail, Heart, X } from 'lucide-react';
+import { LayoutDashboard, Users, Settings, Activity, BarChart2, Bell, Mail, X } from 'lucide-react';
+import { WelloraLogo } from '../common/WelloraLogo';
 
 const navItems = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/admin/dashboard' },
@@ -32,7 +33,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
         <div className="flex items-center justify-between px-5 h-16 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-              <Heart size={14} className="text-white fill-white" />
+              <WelloraLogo size={18} className="text-white" />
             </div>
             <span className="font-heading font-bold text-primary tracking-tight">WELLORA</span>
           </div>

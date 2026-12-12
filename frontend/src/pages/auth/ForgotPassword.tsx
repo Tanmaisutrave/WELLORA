@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, CheckCircle, ArrowLeft } from 'lucide-react';
+import { CheckCircle, ArrowLeft } from 'lucide-react';
+import { WelloraLogo } from '../../components/common/WelloraLogo';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -32,7 +33,7 @@ export const ForgotPassword: React.FC = () => {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 mb-6">
             <div className="w-9 h-9 bg-primary rounded-lg flex items-center justify-center">
-              <Heart size={16} className="text-white fill-white" />
+              <WelloraLogo size={21} className="text-white" />
             </div>
             <span className="font-heading font-bold text-xl text-primary">WELLORA</span>
           </Link>

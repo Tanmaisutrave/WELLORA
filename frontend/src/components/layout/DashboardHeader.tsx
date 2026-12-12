@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, ChevronDown, User, Settings, LogOut, Menu, Heart } from 'lucide-react';
+import { Bell, ChevronDown, User, Settings, LogOut, Menu } from 'lucide-react';
+import { WelloraLogo } from '../common/WelloraLogo';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
 import { useNotificationStore } from '../../store/notificationStore';
@@ -68,7 +69,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       )}
       <div className="flex items-center gap-2 lg:hidden">
         <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-          <Heart size={14} className="text-white fill-white" />
+          <WelloraLogo size={18} className="text-white" />
         </div>
         <span className="font-heading font-bold text-primary tracking-tight">WELLORA</span>
       </div>

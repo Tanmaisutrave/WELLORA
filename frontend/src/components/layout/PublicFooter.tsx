@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Phone, Mail, MapPin } from 'lucide-react';
+import { Phone, Mail, MapPin } from 'lucide-react';
+import { WelloraLogo } from '../common/WelloraLogo';
 
 export const PublicFooter: React.FC = () => (
   <footer className="bg-primary text-white">
@@ -10,7 +11,7 @@ export const PublicFooter: React.FC = () => (
         <div>
           <div className="flex items-center gap-2 mb-4">
             <div className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
-              <Heart size={16} className="text-white fill-white" />
+              <WelloraLogo size={20} className="text-white" />
             </div>
             <span className="font-heading font-bold text-xl tracking-tight">WELLORA</span>
           </div>
