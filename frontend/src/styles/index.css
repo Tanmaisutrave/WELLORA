@@ -1,18 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --color-primary: #173D35;
-    --color-teal: #477C70;
-    --color-ivory: #F7F7F2;
-    --color-mint: #DCECE3;
-    --color-text: #202923;
-    --color-text-secondary: #758078;
-    --color-border: #E4E9E4;
+    --color-aubergine: #3A0F34;
+    --color-aubergine-deep: #260822;
+    --color-marigold: #EAAA00;
+    --color-mocha: #6F4E37;
+    --color-ice-silver: #DDE3E8;
+    --color-pale-lavender: #E6E0F0;
+    --color-platinum: #E5E4E2;
+    --color-canvas: #F7F5FA;
+    --color-text: #221220;
+    --color-text-secondary: #6A5B68;
+    --color-border: #DDE3E8;
   }
 
   * {
@@ -24,25 +26,30 @@
   }
 
   body {
-    @apply bg-ivory text-main-text font-body antialiased;
+    @apply bg-ivory text-main-text font-body antialiased selection:bg-marigold/30 selection:text-aubergine;
     font-size: 15px;
-    line-height: 1.6;
+    line-height: 1.65;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-heading text-main-text;
-    line-height: 1.3;
+  h1, h2, h3 {
+    @apply font-heading text-main-text tracking-[-0.025em];
+    line-height: 1.15;
   }
 
-  h1 { @apply text-4xl font-bold; }
+  h4, h5, h6 {
+    @apply font-ui text-main-text tracking-[-0.01em];
+    line-height: 1.35;
+  }
+
+  h1 { @apply text-4xl md:text-5xl font-bold; }
   h2 { @apply text-3xl font-bold; }
   h3 { @apply text-2xl font-semibold; }
-  h4 { @apply text-xl font-semibold; }
-  h5 { @apply text-lg font-semibold; }
-  h6 { @apply text-base font-semibold; }
+  h4 { @apply text-lg font-semibold; }
+  h5 { @apply text-base font-semibold; }
+  h6 { @apply text-sm font-semibold; }
 
   a {
-    @apply text-primary;
+    @apply text-aubergine;
   }
 
   input, textarea, select {
@@ -64,23 +71,29 @@
 @layer components {
   /* Buttons */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 font-body font-semibold text-sm rounded-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 font-ui font-semibold text-sm rounded-xl
+           transition-all duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98];
   }
 
   .btn-primary {
-    @apply btn bg-primary text-white hover:bg-primary-800 focus:ring-primary px-5 py-2.5;
+    @apply btn bg-aubergine text-white hover:bg-aubergine-600 hover:-translate-y-0.5 focus:ring-aubergine px-5 py-2.5 shadow-card hover:shadow-card-hover;
+  }
+
+  .btn-marigold {
+    @apply btn bg-marigold text-aubergine-950 hover:bg-marigold-400 focus:ring-marigold px-5 py-2.5 shadow-marigold hover:-translate-y-0.5;
   }
 
   .btn-secondary {
-    @apply btn bg-mint text-primary hover:bg-primary-100 focus:ring-primary px-5 py-2.5;
+    @apply btn bg-lavender text-aubergine hover:bg-lavender-muted hover:-translate-y-0.5 focus:ring-aubergine px-5 py-2.5;
   }
 
   .btn-outline {
-    @apply btn bg-transparent text-primary border border-primary hover:bg-primary hover:text-white focus:ring-primary px-5 py-2.5;
+    @apply btn bg-white/85 text-aubergine border border-ice-silver hover:border-aubergine hover:bg-aubergine hover:text-white hover:-translate-y-0.5 focus:ring-aubergine px-5 py-2.5;
   }
 
   .btn-ghost {
-    @apply btn bg-transparent text-secondary-text hover:bg-mint hover:text-primary px-5 py-2.5;
+    @apply btn bg-transparent text-secondary-text hover:bg-lavender/70 hover:text-aubergine px-4 py-2.5;
   }
 
   .btn-danger {
@@ -88,59 +101,63 @@
   }
 
   .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+    @apply px-3.5 py-1.5 text-xs rounded-lg;
   }
 
   .btn-lg {
-    @apply px-7 py-3.5 text-base;
+    @apply px-7 py-3.5 text-base rounded-xl;
   }
 
   /* Cards */
   .card {
-    @apply bg-white rounded-lg border border-border shadow-card;
+    @apply bg-white rounded-2xl border border-ice-silver/80 shadow-card transition-shadow duration-300;
   }
 
   .card-hover {
-    @apply card transition-shadow duration-200 hover:shadow-card-hover;
+    @apply card transition-all duration-300 ease-out hover:shadow-card-hover hover:-translate-y-1 hover:border-lavender-muted;
+  }
+
+  .card-lavender {
+    @apply bg-lavender-light rounded-2xl border border-lavender shadow-card transition-all duration-300;
   }
 
   /* Form inputs */
   .form-input {
-    @apply w-full px-3.5 py-2.5 text-sm font-body text-main-text bg-white border border-border rounded-md
-           placeholder:text-secondary-text
-           focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-           transition-colors duration-150;
+    @apply w-full px-4 py-2.5 text-sm font-body text-main-text bg-white border border-ice-silver rounded-xl
+           placeholder:text-secondary-text/70
+           focus:outline-none focus:ring-4 focus:ring-aubergine/10 focus:border-aubergine
+           hover:border-lavender-muted transition-all duration-150;
   }
 
   .form-label {
-    @apply block text-sm font-medium text-main-text mb-1.5;
+    @apply block text-xs font-ui font-semibold uppercase tracking-wider text-secondary-text mb-1.5;
   }
 
   .form-error {
-    @apply text-xs text-error mt-1;
+    @apply text-xs text-error mt-1 font-medium;
   }
 
-  /* Sidebar */
+  /* Sidebar links (Dark Deep Aubergine Navigation) */
   .sidebar-link {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all duration-150 cursor-pointer;
+    @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-ui font-medium transition-all duration-200 cursor-pointer;
   }
 
   .sidebar-link-active {
-    @apply sidebar-link bg-mint text-primary;
+    @apply sidebar-link bg-marigold text-aubergine-950 font-semibold shadow-marigold;
   }
 
   .sidebar-link-inactive {
-    @apply sidebar-link text-secondary-text hover:bg-mint/50 hover:text-primary;
+    @apply sidebar-link text-white/75 hover:bg-white/10 hover:text-white;
   }
 
   /* Badge */
   .badge {
-    @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-ui font-semibold;
   }
 
   /* Tables */
   .table-container {
-    @apply overflow-x-auto rounded-lg border border-border;
+    @apply overflow-x-auto rounded-2xl border border-ice-silver/80;
   }
 
   .table {
@@ -148,11 +165,11 @@
   }
 
   .table th {
-    @apply px-4 py-3 font-semibold text-secondary-text bg-ivory border-b border-border text-xs uppercase tracking-wider;
+    @apply px-5 py-3.5 font-ui font-semibold text-secondary-text bg-lavender-light/70 border-b border-ice-silver text-[11px] uppercase tracking-wider;
   }
 
   .table td {
-    @apply px-4 py-3.5 border-b border-border/60 text-main-text;
+    @apply px-5 py-4 border-b border-ice-silver/60 text-main-text;
   }
 
   .table tr:last-child td {
@@ -160,16 +177,16 @@
   }
 
   .table tr:hover td {
-    @apply bg-ivory/80;
+    @apply bg-lavender-light/40;
   }
 
   /* Page header */
   .page-header {
-    @apply mb-6;
+    @apply mb-7;
   }
 
   .page-title {
-    @apply text-2xl font-heading font-bold text-main-text;
+    @apply text-2xl md:text-3xl font-heading font-bold text-aubergine;
   }
 
   .page-subtitle {
@@ -178,31 +195,31 @@
 
   /* Section */
   .section {
-    @apply py-16 px-4;
+    @apply py-20 px-4 sm:px-6;
   }
 
   .section-title {
-    @apply text-3xl font-heading font-bold text-main-text mb-3;
+    @apply text-3xl md:text-4xl font-heading font-bold text-aubergine mb-3;
   }
 
   .section-subtitle {
-    @apply text-base text-secondary-text max-w-2xl;
+    @apply text-base text-secondary-text max-w-2xl leading-relaxed;
   }
 
   /* Divider */
   .divider {
-    @apply border-t border-border my-6;
+    @apply border-t border-ice-silver my-6;
   }
 
   /* Scrollbar */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #E4E9E4 transparent;
+    scrollbar-color: rgba(58, 15, 52, 0.2) transparent;
   }
 
   .scrollbar-thin::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+    width: 5px;
+    height: 5px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-track {
@@ -210,8 +227,22 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: #E4E9E4;
-    border-radius: 4px;
+    background: rgba(58, 15, 52, 0.18);
+    border-radius: 999px;
+  }
+
+  .scrollbar-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+
+  .scrollbar-sidebar::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .scrollbar-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
   }
 }
 
@@ -221,18 +252,58 @@
 }
 
 .recharts-default-tooltip {
-  @apply rounded-lg border border-border shadow-dropdown;
+  @apply rounded-xl border border-ice-silver shadow-dropdown;
   background: white !important;
 }
 
-/* Smooth page transitions */
-.page-enter {
-  opacity: 0;
-  transform: translateY(8px);
+/* 3D Perspective Utilities */
+.perspective-1000 {
+  perspective: 1000px;
 }
 
-.page-enter-active {
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 200ms ease, transform 200ms ease;
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Subtle architectural grid & shimmer motion */
+.bg-grid-aubergine {
+  background-image:
+    linear-gradient(to right, rgba(230, 224, 240, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(230, 224, 240, 0.14) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.bg-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(58, 15, 52, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(58, 15, 52, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@keyframes wellora-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: wellora-shimmer 1.6s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after {
+    animation: none;
+  }
 }

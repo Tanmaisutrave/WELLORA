@@ -47,7 +47,7 @@ export function DataTable<T>({
 
   return (
     <div className="card overflow-hidden">
-      <div className="table-container border-0">
+      <div className="table-container border-0 rounded-none">
         <table className="table">
           <thead>
             <tr>
@@ -58,7 +58,7 @@ export function DataTable<T>({
           </thead>
           <tbody>
             {data.map(item => (
-              <tr key={keyExtractor(item)}>
+              <tr key={keyExtractor(item)} className="transition-colors">
                 {columns.map(col => (
                   <td key={col.key} className={col.className}>
                     {col.render ? col.render(item) : ((item as Record<string, unknown>)[col.key] as React.ReactNode)}
@@ -70,7 +70,7 @@ export function DataTable<T>({
         </table>
       </div>
       {page !== undefined && pageSize !== undefined && total !== undefined && onPageChange && (
-        <div className="px-4 border-t border-border">
+        <div className="px-5 border-t border-ice-silver">
           <Pagination page={page} pageSize={pageSize} total={total} onPageChange={onPageChange} />
         </div>
       )}

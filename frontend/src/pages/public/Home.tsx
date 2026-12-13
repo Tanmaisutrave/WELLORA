@@ -1,380 +1,563 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'framer-motion';
 import {
   ArrowRight, Video, MessageSquare, Users, BookOpen, BarChart2,
-  GraduationCap, Award, CheckCircle, ChevronDown, ChevronUp,
-  Shield, Clock, Heart, Star, Phone
+  GraduationCap, Award, CheckCircle2, ChevronDown,
+  Shield, Clock, Sparkles, HeartHandshake, Phone, MapPin, ArrowUpRight
 } from 'lucide-react';
+import { AbstractVisual3D } from '../../components/common/AbstractVisual3D';
+import { TiltCard } from '../../components/common/TiltCard';
+import { SpotlightSection } from '../../components/common/MouseSpotlight';
+import { useApi } from '../../hooks/useApi';
+import { counsellorService } from '../../services/counsellorService';
+import { resourceService } from '../../services/resourceService';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
 };
 
 const stagger = {
-  show: { transition: { staggerChildren: 0.1 } },
+  show: { transition: { staggerChildren: 0.08 } },
 };
 
+const quickDock = [
+  { icon: MessageSquare, label: 'Counselling', sub: 'Live & chat', to: '/services' },
+  { icon: BarChart2, label: 'Mood Tracker', sub: 'Daily check-ins', to: '/services' },
+  { icon: Sparkles, label: 'Assessments', sub: 'Guided insights', to: '/services' },
+  { icon: GraduationCap, label: 'Workshops', sub: 'Campus groups', to: '/services' },
+  { icon: BookOpen, label: 'Self-Help', sub: 'Resource library', to: '/resources' },
+];
+
 const services = [
-  { icon: Video, label: '24×7 Live Counselling', desc: 'Connect with a counsellor instantly, any time of day or night.' },
-  { icon: MessageSquare, label: 'Chat Counselling', desc: 'Text-based sessions at your own pace, in a private space.' },
-  { icon: Users, label: 'Face-to-Face', desc: 'In-person sessions at campus wellbeing centres.' },
-  { icon: BookOpen, label: 'Self-Help Tools', desc: 'Meditations, breathing exercises, and guided activities.' },
-  { icon: BarChart2, label: 'Mood Tracking', desc: 'Daily check-ins and wellbeing assessments with trend insights.' },
-  { icon: GraduationCap, label: 'Workshops', desc: 'Group sessions on stress, anxiety, relationships and more.' },
-  { icon: Award, label: 'Specialised Trainings', desc: 'Certified programmes in mental health first aid and peer support.' },
+  {
+    icon: Video,
+    tag: 'Audio & Video',
+    label: '24×7 Live Counselling',
+    desc: 'Connect with an accredited counsellor around the clock via private audio or video.',
+    to: '/services',
+  },
+  {
+    icon: MessageSquare,
+    tag: 'Private Thread',
+    label: 'Chat Counselling',
+    desc: 'Text-based support at your own pace in a calm, confidential workspace.',
+    to: '/services',
+  },
+  {
+    icon: Users,
+    tag: 'On Campus',
+    label: 'Face-to-Face Care',
+    desc: 'Schedule in-person appointments at campus wellbeing centres near you.',
+    to: '/services',
+  },
+  {
+    icon: BarChart2,
+    tag: 'Daily Tracking',
+    label: 'Mood & Assessments',
+    desc: 'Daily check-ins and validated wellbeing reflections with personal trend insights.',
+    to: '/services',
+  },
+  {
+    icon: GraduationCap,
+    tag: 'Group Sessions',
+    label: 'Workshops & Groups',
+    desc: 'Interactive campus and online sessions on exam stress, sleep, and resilience.',
+    to: '/services',
+  },
+  {
+    icon: Award,
+    tag: 'Skill Modules',
+    label: 'Specialised Trainings',
+    desc: 'Structured programmes in mental health literacy and peer support skills.',
+    to: '/services',
+  },
 ];
 
 const steps = [
-  { step: '01', title: 'Create Your Account', desc: 'Register with your university email and set up your secure student profile in minutes.' },
-  { step: '02', title: 'Choose Your Support', desc: 'Browse counselling options, workshops, and self-help resources tailored to your needs.' },
-  { step: '03', title: 'Connect & Engage', desc: 'Book appointments, join sessions, and track your wellbeing journey in one place.' },
-  { step: '04', title: 'Track Your Progress', desc: 'Monitor your activity, mood trends, and achievements as you grow.' },
+  { step: '01', title: 'Create Account', desc: 'Sign up with your university details and set up your confidential profile.' },
+  { step: '02', title: 'Explore Services', desc: 'Choose counselling, assessments, workshops, or self-help tools.' },
+  { step: '03', title: 'Get Support', desc: 'Connect with qualified counsellors online or on campus at your pace.' },
+  { step: '04', title: 'Stay Well', desc: 'Track your daily mood, complete activities, and build balanced habits.' },
 ];
 
 const benefits = [
-  'Completely confidential and private',
+  'Strictly confidential student space',
   'Available 24 hours, 7 days a week',
-  'Qualified, university-accredited counsellors',
-  'No waitlists for chat and live support',
-  'Personalised wellbeing tracking',
-  'Workshops and certified training programmes',
-  'Integrated with university student services',
-  'Mobile-friendly, accessible anywhere',
-];
-
-const testimonials = [
-  {
-    name: 'Aisha P.',
-    course: '3rd Year, Computer Science',
-    quote: 'WELLORA helped me navigate one of the hardest semesters of my degree. The chat counselling was available exactly when I needed it most.',
-    rating: 5,
-  },
-  {
-    name: 'James C.',
-    course: '2nd Year, Psychology',
-    quote: 'The mood tracker gave me real insight into my patterns. I could see clear connections between my sleep, stress levels and academic performance.',
-    rating: 5,
-  },
-  {
-    name: 'Sofia M.',
-    course: '4th Year, Business',
-    quote: 'The anxiety workshop was genuinely transformative. I now have practical tools I use every single day, even outside university.',
-    rating: 5,
-  },
+  'Accredited campus & online counsellors',
+  'No waitlists for chat & self-help tools',
+  'Personalised mood & progress tracking',
+  'Workshops and certified skill trainings',
 ];
 
 const faqs = [
-  { q: 'Is WELLORA confidential?', a: 'Yes. All counselling sessions and personal data are kept strictly confidential in accordance with professional ethical standards and university data protection policies. Information is only shared in exceptional circumstances where there is serious risk of harm.' },
-  { q: 'How quickly can I access support?', a: 'The 24×7 Live Counselling service offers immediate connection to available counsellors. Chat-based sessions can typically be arranged within hours. Face-to-face appointments are usually available within 2–3 working days.' },
-  { q: 'Is WELLORA available to all students?', a: 'WELLORA is available to all currently enrolled students at participating universities. You will need a valid university email address to register.' },
-  { q: 'Are the counsellors qualified?', a: 'All WELLORA counsellors are professionally qualified, hold relevant postgraduate degrees, and are accredited by recognised bodies such as BACP, BPS, or equivalent national organisations.' },
-  { q: 'What if I am in a crisis right now?', a: 'If you are in immediate danger, please call your local emergency services (999/911). The WELLORA crisis line (+1 555-911-HELP) connects you to trained crisis support 24×7. This is a demonstration platform — please use real emergency services for genuine crises.' },
-  { q: 'Can I use WELLORA on my phone?', a: 'Yes. WELLORA is fully responsive and works on smartphones, tablets, and computers without needing to download an app.' },
+  {
+    q: 'Is WELLORA confidential?',
+    a: 'Yes. Counselling sessions, mood logs, and personal records are kept private in accordance with university ethical standards and data protection policies.',
+  },
+  {
+    q: 'How quickly can I access support?',
+    a: '24×7 Live Counselling and self-help tools are accessible immediately after signing in. Scheduled chat and face-to-face appointments depend on counsellor availability.',
+  },
+  {
+    q: 'Who can register on WELLORA?',
+    a: 'All currently enrolled students can create an account using their university email and student ID.',
+  },
+  {
+    q: 'What if I am experiencing an immediate crisis?',
+    a: 'If you are in immediate danger, contact your local emergency services (911 / 999 / 112). WELLORA is a campus wellness demonstration platform and does not replace emergency clinical response.',
+  },
 ];
 
 export const Home: React.FC = () => {
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeStep, setActiveStep] = useState<number>(0);
+  const prefersReduced = useReducedMotion();
+  const heroRef = useRef<HTMLDivElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroVisualY = useTransform(scrollYProgress, [0, 1], [0, prefersReduced ? 0 : 42]);
+
+  const { data: counsellors = [] } = useApi(() => counsellorService.listAll(), []);
+  const { data: locations = [] } = useApi(() => counsellorService.getLocations(), []);
+  const { data: resourceData } = useApi(() => resourceService.list({ page_size: 1 }), []);
+
+  const availableNow = counsellors.filter(c => c.availabilityStatus === 'available').length;
+  const totalResources = resourceData?.total ?? resourceData?.items?.length ?? 0;
 
   return (
     <div className="bg-ivory">
-      {/* Hero */}
-      <section className="relative bg-primary overflow-hidden">
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl" />
-          <div className="absolute bottom-10 right-20 w-96 h-96 bg-white rounded-full blur-3xl" />
-        </div>
-        <div className="relative max-w-7xl mx-auto px-6 py-24 md:py-36">
-          <motion.div
-            initial="hidden"
-            animate="show"
-            variants={stagger}
-            className="max-w-3xl"
+      {/* Interactive 3D Editorial Hero with Mouse-Follow Spotlight */}
+      <div ref={heroRef}>
+        <SpotlightSection
+          tone="dark"
+          showGridReveal
+          className="bg-aubergine-radial text-white overflow-hidden pt-12 pb-24 sm:pt-16 sm:pb-28"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1440 520"
+            className="absolute inset-0 w-full h-full opacity-20 pointer-events-none"
+            preserveAspectRatio="none"
           >
-            <motion.div variants={fadeUp} className="inline-flex items-center gap-2 bg-white/10 text-white/90 text-xs font-semibold px-3 py-1.5 rounded-full mb-6">
-              <Heart size={12} className="fill-white" />
-              <span>Integrated University Wellbeing Platform</span>
-            </motion.div>
-            <motion.h1 variants={fadeUp} className="text-4xl md:text-6xl font-heading font-bold text-white leading-tight">
-              Your Wellbeing.<br />Your Journey.
-            </motion.h1>
-            <motion.p variants={fadeUp} className="mt-6 text-lg text-white/75 max-w-xl leading-relaxed">
-              WELLORA brings together counselling, self-help tools, workshops, and wellbeing tracking in one seamless platform — built for university students, by mental health professionals.
-            </motion.p>
-            <motion.div variants={fadeUp} className="flex flex-col sm:flex-row gap-4 mt-10">
-              <Link to="/register" className="btn bg-white text-primary hover:bg-white/90 btn-lg font-semibold shadow-lg">
-                Get Started Free
-                <ArrowRight size={18} />
-              </Link>
-              <Link to="/services" className="btn border border-white/30 text-white hover:bg-white/10 btn-lg">
-                Explore Services
-              </Link>
-            </motion.div>
-            <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-6 mt-12">
-              {[
-                { icon: Clock, text: '24×7 Available' },
-                { icon: Shield, text: 'Fully Confidential' },
-                { icon: Users, text: '1,200+ Students Supported' },
-              ].map(item => (
-                <div key={item.text} className="flex items-center gap-2 text-white/70">
-                  <item.icon size={15} className="text-white/50" />
-                  <span className="text-sm">{item.text}</span>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
+            <path
+              d="M0,360 C320,220 560,460 920,260 C1180,120 1320,220 1440,140 L1440,520 L0,520 Z"
+              fill="#E6E0F0"
+              fillOpacity="0.18"
+            />
+            <path
+              d="M0,160 C280,280 620,60 980,220 C1200,320 1350,180 1440,220"
+              fill="none"
+              stroke="#EAAA00"
+              strokeWidth="2"
+              strokeOpacity="0.35"
+            />
+          </svg>
 
-      {/* Services Overview */}
-      <section className="py-20 px-6">
-        <div className="max-w-7xl mx-auto">
-          <motion.div initial="hidden" whileInView="show" viewport={{ once: true }} variants={stagger}>
-            <motion.div variants={fadeUp} className="text-center mb-12">
-              <h2 className="section-title">Everything you need for your wellbeing</h2>
-              <p className="section-subtitle mx-auto text-center mt-3">
-                A complete range of mental health and wellbeing services, available whenever you need them.
-              </p>
-            </motion.div>
-            <motion.div variants={stagger} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {services.map((s) => (
-                <motion.div key={s.label} variants={fadeUp} className="card-hover p-5 group">
-                  <div className="w-10 h-10 bg-mint rounded-lg flex items-center justify-center mb-4 group-hover:bg-primary/10 transition-colors">
-                    <s.icon size={20} className="text-primary" />
-                  </div>
-                  <h4 className="font-heading font-semibold text-main-text mb-1.5">{s.label}</h4>
-                  <p className="text-sm text-secondary-text leading-relaxed">{s.desc}</p>
+          <div className="relative max-w-7xl mx-auto px-6">
+            <div className="grid lg:grid-cols-12 gap-12 items-center">
+              <motion.div
+                initial="hidden"
+                animate="show"
+                variants={stagger}
+                className="lg:col-span-7"
+              >
+                <motion.div
+                  variants={fadeUp}
+                  className="inline-flex items-center gap-2 bg-white/10 border border-white/15 backdrop-blur-sm text-lavender text-xs font-ui font-semibold px-3.5 py-1.5 rounded-full mb-6"
+                >
+                  <Sparkles size={13} className="text-marigold" />
+                  <span>For Students, By a Wellness Community</span>
                 </motion.div>
-              ))}
-            </motion.div>
-            <motion.div variants={fadeUp} className="text-center mt-10">
-              <Link to="/services" className="btn-secondary">
-                View All Services
-                <ArrowRight size={16} />
-              </Link>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
 
-      {/* 24x7 Section */}
-      <section className="bg-primary py-20 px-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <span className="inline-flex items-center gap-2 bg-white/10 text-white/80 text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
-                <div className="w-2 h-2 bg-success rounded-full animate-pulse" />
-                Always Available
-              </span>
-              <h2 className="text-3xl md:text-4xl font-heading font-bold text-white mb-5">
-                24×7 counselling, when you need it most
-              </h2>
-              <p className="text-white/70 leading-relaxed mb-8">
-                Mental health challenges don't follow office hours. WELLORA's live counselling service connects you to a qualified counsellor any time — evenings, weekends, and holidays included.
-              </p>
-              <ul className="space-y-3 mb-8">
-                {[
-                  'Instant connection to available counsellors',
-                  'Video and audio session options',
-                  'Qualified, university-accredited professionals',
-                  'Fully private and confidential',
-                ].map(item => (
-                  <li key={item} className="flex items-start gap-2.5 text-sm text-white/80">
-                    <CheckCircle size={16} className="text-success flex-shrink-0 mt-0.5" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/login" className="btn bg-white text-primary hover:bg-white/90 font-semibold">
-                Access Live Support
-                <ArrowRight size={16} />
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              {[
-                { label: 'Counsellors Online', value: '4', icon: Users },
-                { label: 'Avg. Wait Time', value: '< 2 min', icon: Clock },
-                { label: 'Sessions This Month', value: '162', icon: Video },
-                { label: 'Student Satisfaction', value: '96%', icon: Star },
-              ].map(stat => (
-                <div key={stat.label} className="bg-white/10 rounded-xl p-5 border border-white/10">
-                  <stat.icon size={20} className="text-white/50 mb-3" />
-                  <p className="text-2xl font-heading font-bold text-white">{stat.value}</p>
-                  <p className="text-xs text-white/60 mt-1">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+                <motion.h1
+                  variants={fadeUp}
+                  className="text-4xl sm:text-5xl lg:text-6xl font-heading font-bold text-white leading-[1.08] tracking-[-0.03em]"
+                >
+                  Your Campus <br />
+                  <span className="font-editorial text-marigold italic font-semibold tracking-normal">
+                    Wellness
+                  </span>{' '}
+                  Companion
+                </motion.h1>
 
-      {/* How it works */}
-      <section className="py-20 px-6 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <motion.div initial="hidden" whileInView="show" viewport={{ once: true }} variants={stagger}>
-            <motion.div variants={fadeUp} className="text-center mb-14">
-              <h2 className="section-title">How WELLORA works</h2>
-              <p className="section-subtitle mx-auto text-center mt-3">
-                Getting support is straightforward. Here's how to get started.
-              </p>
-            </motion.div>
-            <motion.div variants={stagger} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {steps.map((s, i) => (
-                <motion.div key={s.step} variants={fadeUp} className="relative">
-                  <div className="text-5xl font-heading font-bold text-primary/8 mb-4">{s.step}</div>
-                  {i < steps.length - 1 && (
-                    <div className="hidden lg:block absolute top-6 left-full w-full h-px bg-border -translate-x-1/2" />
-                  )}
-                  <h4 className="font-heading font-semibold text-main-text mb-2">{s.title}</h4>
-                  <p className="text-sm text-secondary-text leading-relaxed">{s.desc}</p>
+                <motion.p
+                  variants={fadeUp}
+                  className="mt-6 text-base sm:text-lg text-lavender/85 max-w-xl leading-relaxed"
+                >
+                  A unified platform to support your mental well-being, academic balance, and personal growth throughout your university journey.
+                </motion.p>
+
+                <motion.div variants={fadeUp} className="flex flex-wrap gap-3.5 mt-9">
+                  <Link to="/register" className="btn-marigold btn-lg rounded-full px-7 group">
+                    Get Started
+                    <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1" />
+                  </Link>
+                  <Link
+                    to="/how-it-works"
+                    className="btn border border-white/25 bg-white/8 text-white hover:bg-white/15 btn-lg rounded-full px-7"
+                  >
+                    How It Works
+                  </Link>
                 </motion.div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
 
-      {/* Benefits */}
-      <section className="py-20 px-6 bg-mint/30">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="section-title">Built for student life</h2>
-              <p className="section-subtitle mt-3 mb-8">
-                WELLORA understands the unique pressures of university — academic stress, social challenges, financial worries, and life transitions.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {benefits.map(b => (
-                  <div key={b} className="flex items-start gap-2.5">
-                    <CheckCircle size={16} className="text-success flex-shrink-0 mt-0.5" />
-                    <span className="text-sm text-secondary-text">{b}</span>
-                  </div>
-                ))}
-              </div>
-              <Link to="/register" className="btn-primary mt-8">
-                Start Your Journey
-                <ArrowRight size={16} />
-              </Link>
-            </div>
-            <div className="card p-6">
-              <h4 className="font-heading font-semibold text-main-text mb-5">Platform at a Glance</h4>
-              <div className="space-y-4">
-                {[
-                  { label: 'Registered Students', value: '1,248', bar: 85 },
-                  { label: 'Counselling Sessions', value: '810', bar: 68 },
-                  { label: 'Workshop Participants', value: '316', bar: 52 },
-                  { label: 'Avg. Wellbeing Score', value: '68/100', bar: 68 },
-                ].map(item => (
-                  <div key={item.label}>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-secondary-text">{item.label}</span>
-                      <span className="font-semibold text-main-text">{item.value}</span>
+                <motion.div
+                  variants={fadeUp}
+                  className="flex flex-wrap items-center gap-x-7 gap-y-3 mt-10 pt-7 border-t border-white/12"
+                >
+                  {[
+                    { icon: Clock, text: '24×7 Support Access' },
+                    { icon: Shield, text: 'Private & Confidential' },
+                    { icon: HeartHandshake, text: 'University-Aligned Care' },
+                  ].map(item => (
+                    <div key={item.text} className="flex items-center gap-2 text-lavender/90">
+                      <item.icon size={15} className="text-marigold" />
+                      <span className="text-xs sm:text-sm font-ui font-medium">{item.text}</span>
                     </div>
-                    <div className="h-2 bg-border rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary rounded-full transition-all duration-700"
-                        style={{ width: `${item.bar}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-secondary-text mt-4">
-                * Demo data for illustration purposes only
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="py-20 px-6 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="section-title">What students say</h2>
-            <p className="section-subtitle mx-auto text-center mt-3">
-              The following testimonials are illustrative demo content and do not represent real student feedback.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.map((t) => (
-              <div key={t.name} className="card p-6">
-                <div className="flex gap-0.5 mb-4">
-                  {Array.from({ length: t.rating }).map((_, i) => (
-                    <Star key={i} size={14} className="text-warning fill-warning" />
                   ))}
-                </div>
-                <p className="text-sm text-secondary-text leading-relaxed mb-5 italic">"{t.quote}"</p>
-                <div className="flex items-center gap-3 pt-4 border-t border-border">
-                  <div className="w-9 h-9 bg-primary rounded-full flex items-center justify-center text-white text-xs font-bold">
-                    {t.name.charAt(0)}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-main-text">{t.name}</p>
-                    <p className="text-xs text-secondary-text">{t.course}</p>
-                  </div>
-                </div>
-              </div>
+                </motion.div>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.65, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                style={{ y: heroVisualY }}
+                className="lg:col-span-5"
+              >
+                <AbstractVisual3D variant="hero" />
+              </motion.div>
+            </div>
+          </div>
+        </SpotlightSection>
+      </div>
+
+      {/* Overlapping Quick-Access 3D Dock */}
+      <section className="relative z-10 -mt-12 px-6">
+        <div className="max-w-5xl mx-auto">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+            {quickDock.map((item, idx) => (
+              <motion.div
+                key={item.label}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.25 + idx * 0.05 }}
+              >
+                <Link to={item.to} className="block h-full">
+                  <TiltCard
+                    maxTilt={7}
+                    className="card p-4 text-center bg-white/95 backdrop-blur-md hover:border-marigold/60 h-full"
+                  >
+                    <div className="w-10 h-10 mx-auto rounded-xl bg-lavender text-aubergine flex items-center justify-center mb-2.5 transition-all duration-300 group-hover:scale-110 group-hover:bg-aubergine group-hover:text-marigold shadow-sm">
+                      <item.icon size={18} />
+                    </div>
+                    <p className="text-xs font-ui font-bold text-aubergine">{item.label}</p>
+                    <p className="text-[11px] font-ui text-secondary-text mt-0.5">{item.sub}</p>
+                  </TiltCard>
+                </Link>
+              </motion.div>
             ))}
           </div>
-          <p className="text-center text-xs text-secondary-text mt-6">
-            Demo testimonials — not real student data
-          </p>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="py-20 px-6 bg-ivory">
+      {/* Interactive 3D Service Cards */}
+      <section className="section">
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45 }}
+            className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12"
+          >
+            <div>
+              <p className="text-xs font-ui font-bold uppercase tracking-widest text-mocha mb-2">
+                Comprehensive Care
+              </p>
+              <h2 className="section-title mb-0">Everything You Need for Your Wellbeing</h2>
+            </div>
+            <Link to="/services" className="btn-secondary btn-sm rounded-full self-start md:self-auto group">
+              View All Services
+              <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </motion.div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {services.map((s, idx) => (
+              <motion.div
+                key={s.label}
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.18 }}
+                transition={{ duration: 0.45, delay: idx * 0.06 }}
+              >
+                <Link to={s.to} className="block h-full">
+                  <TiltCard maxTilt={6} className="card p-7 h-full bg-white flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-5">
+                        <div className="w-12 h-12 rounded-2xl bg-lavender text-aubergine flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3 group-hover:bg-aubergine group-hover:text-marigold shadow-sm">
+                          <s.icon size={22} />
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-lavender-light text-mocha text-[11px] font-ui font-semibold">
+                          {s.tag}
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-heading font-bold text-aubergine mb-2">{s.label}</h3>
+                      <p className="text-sm text-secondary-text leading-relaxed">{s.desc}</p>
+                    </div>
+                    <div className="mt-5 pt-4 border-t border-ice-silver/70 flex items-center justify-between text-xs font-ui font-semibold text-aubergine">
+                      <span>Explore pathway</span>
+                      <ArrowUpRight
+                        size={15}
+                        className="text-mocha transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      />
+                    </div>
+                  </TiltCard>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 24x7 Care & Live Backend Directory Snapshot */}
+      <SpotlightSection
+        tone="lavender"
+        showGridReveal
+        className="py-20 px-6 bg-white border-y border-ice-silver/80 overflow-hidden"
+      >
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+          <motion.div
+            initial={{ opacity: 0, x: -16 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.5 }}
+            className="lg:col-span-6"
+          >
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-marigold-100 text-marigold-800 text-xs font-ui font-semibold mb-4">
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+              Always Here for Students
+            </span>
+            <h2 className="section-title">Support That Fits Around Student Life</h2>
+            <p className="text-secondary-text leading-relaxed mb-7">
+              Academic deadlines and personal pressures don&apos;t keep office hours. WELLORA gives you calm, confidential access to counsellors, guided self-help tools, and campus workshops whenever you need them.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
+              {benefits.map(b => (
+                <div key={b} className="flex items-start gap-2.5">
+                  <CheckCircle2 size={16} className="text-success flex-shrink-0 mt-0.5" />
+                  <span className="text-sm text-main-text">{b}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/login" className="btn-primary rounded-full group">
+                Open Student Portal
+                <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <Link to="/impact" className="btn-outline rounded-full">
+                View Our Impact
+              </Link>
+            </div>
+          </motion.div>
+
+          <div className="lg:col-span-6 grid grid-cols-2 gap-4">
+            {[
+              {
+                label: 'Active Counsellors',
+                value: counsellors.length > 0 ? String(counsellors.length) : 'Verified',
+                sub: availableNow > 0 ? `${availableNow} currently available` : 'University directory',
+                icon: Users,
+              },
+              {
+                label: 'Campus Centres',
+                value: locations.length > 0 ? String(locations.length) : 'On-Campus',
+                sub: 'In-person consultation rooms',
+                icon: MapPin,
+              },
+              {
+                label: 'Wellness Guides',
+                value: totalResources > 0 ? String(totalResources) : 'Curated',
+                sub: 'Articles, guides & worksheets',
+                icon: BookOpen,
+              },
+              {
+                label: 'Support Availability',
+                value: '24×7',
+                sub: 'Live & chat care pathways',
+                icon: Clock,
+              },
+            ].map((stat, idx) => (
+              <motion.div
+                key={stat.label}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.4, delay: idx * 0.06 }}
+              >
+                <TiltCard tone="lavender" maxTilt={6} className="card-lavender p-6 h-full">
+                  <div className="w-10 h-10 rounded-xl bg-white text-aubergine flex items-center justify-center mb-4 shadow-sm transition-transform duration-300 group-hover:scale-110">
+                    <stat.icon size={18} />
+                  </div>
+                  <p className="text-2xl sm:text-3xl font-heading font-bold text-aubergine">{stat.value}</p>
+                  <p className="text-xs font-ui font-semibold text-aubergine mt-1">{stat.label}</p>
+                  <p className="text-[11px] text-secondary-text mt-1">{stat.sub}</p>
+                </TiltCard>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </SpotlightSection>
+
+      {/* Interactive How WELLORA Works Journey Preview */}
+      <section className="section">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-14">
+            <p className="text-xs font-ui font-bold uppercase tracking-widest text-mocha mb-2">
+              Getting Started
+            </p>
+            <h2 className="section-title">How WELLORA Works</h2>
+            <p className="section-subtitle mx-auto">
+              Four clear steps from registration to ongoing daily wellbeing.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {steps.map((s, idx) => {
+              const isSelected = activeStep === idx;
+              return (
+                <motion.div
+                  key={s.step}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.4, delay: idx * 0.06 }}
+                  onMouseEnter={() => setActiveStep(idx)}
+                  onClick={() => setActiveStep(idx)}
+                >
+                  <TiltCard
+                    maxTilt={5}
+                    className={`card p-6 h-full cursor-pointer transition-colors duration-300 ${
+                      isSelected
+                        ? 'bg-lavender-light/80 border-aubergine/35 shadow-card-hover'
+                        : 'bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="font-heading text-4xl font-bold text-marigold-600">
+                        {s.step}
+                      </span>
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full transition-colors ${
+                          isSelected ? 'bg-aubergine' : 'bg-ice-silver'
+                        }`}
+                      />
+                    </div>
+                    <h3 className="text-lg font-heading font-bold text-aubergine mb-2">{s.title}</h3>
+                    <p className="text-sm text-secondary-text leading-relaxed">{s.desc}</p>
+                  </TiltCard>
+                </motion.div>
+              );
+            })}
+          </div>
+          <div className="text-center mt-10">
+            <Link to="/how-it-works" className="btn-secondary rounded-full group">
+              Explore Full Journey
+              <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Smooth Animated FAQ */}
+      <section className="py-16 px-6 bg-white border-t border-ice-silver/80">
         <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-12">
+          <div className="text-center mb-10">
+            <p className="text-xs font-ui font-bold uppercase tracking-widest text-mocha mb-2">
+              Clarity &amp; Trust
+            </p>
             <h2 className="section-title">Frequently Asked Questions</h2>
           </div>
           <div className="space-y-3">
-            {faqs.map((faq, i) => (
-              <div key={i} className="card overflow-hidden">
-                <button
-                  onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-ivory transition-colors"
+            {faqs.map((faq, i) => {
+              const isOpen = openFaq === i;
+              return (
+                <div
+                  key={faq.q}
+                  className={`card overflow-hidden transition-colors duration-200 ${
+                    isOpen ? 'border-aubergine/25 shadow-card-hover' : ''
+                  }`}
                 >
-                  <span className="text-sm font-semibold text-main-text pr-4">{faq.q}</span>
-                  {openFaq === i ? (
-                    <ChevronUp size={16} className="text-secondary-text flex-shrink-0" />
-                  ) : (
-                    <ChevronDown size={16} className="text-secondary-text flex-shrink-0" />
-                  )}
-                </button>
-                {openFaq === i && (
-                  <div className="px-5 pb-5 border-t border-border">
-                    <p className="text-sm text-secondary-text leading-relaxed mt-4">{faq.a}</p>
-                  </div>
-                )}
-              </div>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : i)}
+                    aria-expanded={isOpen}
+                    className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-lavender-light/50 transition-colors"
+                  >
+                    <span className="text-sm font-ui font-semibold text-aubergine pr-4">{faq.q}</span>
+                    <ChevronDown
+                      size={17}
+                      className={`flex-shrink-0 transition-transform duration-300 ${
+                        isOpen ? 'rotate-180 text-aubergine' : 'text-secondary-text'
+                      }`}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: 'easeOut' }}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-6 pb-5 border-t border-ice-silver/60">
+                          <p className="text-sm text-secondary-text leading-relaxed mt-3.5">{faq.a}</p>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* CTA Banner */}
-      <section className="py-20 px-6 bg-primary">
+      {/* Interactive Spotlight CTA Banner */}
+      <SpotlightSection tone="dark" showGridReveal className="py-20 px-6 bg-aubergine-radial text-white overflow-hidden">
         <div className="max-w-3xl mx-auto text-center">
-          <Phone size={32} className="text-white/40 mx-auto mb-5" />
-          <h2 className="text-3xl font-heading font-bold text-white mb-4">
-            Ready to take the first step?
+          <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mx-auto mb-5 text-marigold shadow-card">
+            <Phone size={22} />
+          </div>
+          <h2 className="text-3xl md:text-4xl font-heading font-bold text-white mb-4">
+            Ready to take the first{' '}
+            <span className="font-editorial italic text-marigold font-semibold">calm</span> step?
           </h2>
-          <p className="text-white/70 mb-8">
-            Join over 1,200 students who have already started their wellbeing journey with WELLORA.
+          <p className="text-lavender/85 mb-8 max-w-xl mx-auto">
+            Create your private WELLORA student account to explore counselling, mood tracking, workshops, and guided resources.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/register" className="btn bg-white text-primary hover:bg-white/90 btn-lg font-semibold shadow-lg">
+          <div className="flex flex-col sm:flex-row gap-3.5 justify-center">
+            <Link to="/register" className="btn-marigold btn-lg rounded-full group">
               Create Your Account
+              <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
             </Link>
-            <Link to="/contact" className="btn border border-white/30 text-white hover:bg-white/10 btn-lg">
+            <Link to="/contact" className="btn border border-white/25 bg-white/5 text-white hover:bg-white/12 btn-lg rounded-full">
               Contact Support
             </Link>
           </div>
         </div>
-      </section>
+      </SpotlightSection>
     </div>
   );
 };

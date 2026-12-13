@@ -7,27 +7,27 @@ interface StatusBadgeProps {
 }
 
 const variantMap: Record<string, string> = {
-  success: 'bg-success/10 text-success',
-  completed: 'bg-success/10 text-success',
-  confirmed: 'bg-success/10 text-success',
-  active: 'bg-success/10 text-success',
-  available: 'bg-success/10 text-success',
-  attended: 'bg-success/10 text-success',
-  registered: 'bg-primary/10 text-primary',
-  enrolled: 'bg-primary/10 text-primary',
-  'in-progress': 'bg-primary/10 text-primary',
-  pending: 'bg-warning/15 text-warning',
-  upcoming: 'bg-warning/15 text-warning',
-  waitlisted: 'bg-warning/15 text-warning',
-  error: 'bg-error/10 text-error',
-  cancelled: 'bg-error/10 text-error',
-  missed: 'bg-error/10 text-error',
-  rescheduled: 'bg-error/10 text-error',
-  busy: 'bg-warning/15 text-warning',
-  offline: 'bg-secondary-text/10 text-secondary-text',
-  neutral: 'bg-secondary-text/10 text-secondary-text',
-  info: 'bg-teal/10 text-teal',
-  warning: 'bg-warning/15 text-warning',
+  success: 'bg-success/12 text-success border border-success/20',
+  completed: 'bg-success/12 text-success border border-success/20',
+  confirmed: 'bg-success/12 text-success border border-success/20',
+  active: 'bg-success/12 text-success border border-success/20',
+  available: 'bg-success/12 text-success border border-success/20',
+  attended: 'bg-success/12 text-success border border-success/20',
+  registered: 'bg-lavender text-aubergine border border-lavender-muted',
+  enrolled: 'bg-lavender text-aubergine border border-lavender-muted',
+  'in-progress': 'bg-lavender text-aubergine border border-lavender-muted',
+  pending: 'bg-marigold-100 text-marigold-800 border border-marigold-200',
+  upcoming: 'bg-marigold-100 text-marigold-800 border border-marigold-200',
+  waitlisted: 'bg-marigold-100 text-marigold-800 border border-marigold-200',
+  error: 'bg-error/10 text-error border border-error/20',
+  cancelled: 'bg-error/10 text-error border border-error/20',
+  missed: 'bg-error/10 text-error border border-error/20',
+  rescheduled: 'bg-error/10 text-error border border-error/20',
+  busy: 'bg-marigold-100 text-marigold-800 border border-marigold-200',
+  offline: 'bg-platinum text-secondary-text border border-ice-silver',
+  neutral: 'bg-platinum text-secondary-text border border-ice-silver',
+  info: 'bg-mocha-soft text-mocha border border-mocha/20',
+  warning: 'bg-marigold-100 text-marigold-800 border border-marigold-200',
 };
 
 const labelMap: Record<string, string> = {
@@ -39,10 +39,10 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md', c
   const variant = variantMap[status.toLowerCase()] ?? variantMap.neutral;
   const label = labelMap[status.toLowerCase()] ?? status.charAt(0).toUpperCase() + status.slice(1);
 
-  const sizeClass = size === 'sm' ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs';
+  const sizeClass = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs';
 
   return (
-    <span className={`badge font-semibold ${variant} ${sizeClass} ${className}`}>
+    <span className={`badge font-ui font-semibold ${variant} ${sizeClass} ${className}`}>
       {label}
     </span>
   );

@@ -34,14 +34,15 @@ export const UserManagement: React.FC = () => {
     []
   );
 
-  const students   = studentsData?.items ?? [];
+  const students = studentsData?.items ?? [];
   const counsellors = counsellorsData?.items ?? [];
 
   const toggleStatus = async (user: UserRow) => {
     try {
       await adminService.setUserStatus(user.id as string, !(user.is_active as boolean));
       toast.info('User updated', `${user.name} has been ${user.is_active ? 'deactivated' : 'activated'}.`);
-      tab === 'students' ? refetchS() : refetchC();
+      if (tab === 'students') refetchS();
+      else refetchC();
     } catch (err: unknown) {
       toast.error('Failed', getApiErrorMessage(err, 'Please try again.'));
     }
@@ -80,31 +81,36 @@ export const UserManagement: React.FC = () => {
 
   const studentColumns: Column<UserRow>[] = [
     {
-      key: 'name', header: 'Student',
+      key: 'name',
+      header: 'Student',
       render: (s) => (
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center text-primary text-xs font-bold flex-shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 bg-aubergine rounded-xl flex items-center justify-center text-marigold text-xs font-ui font-bold flex-shrink-0">
             {(s.name as string).split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
           </div>
           <div>
-            <p className="text-sm font-medium text-main-text">{s.name as string}</p>
+            <p className="text-sm font-ui font-bold text-aubergine">{s.name as string}</p>
             <p className="text-xs text-secondary-text">{s.email as string}</p>
           </div>
         </div>
       ),
     },
     { key: 'student_number', header: 'Student ID', render: (s) => <span className="text-xs font-mono text-secondary-text">{s.student_number as string ?? '—'}</span> },
-    { key: 'department',     header: 'Department',  render: (s) => <span className="text-sm text-secondary-text">{s.department as string ?? '—'}</span> },
-    { key: 'year',           header: 'Year',        render: (s) => <span className="text-sm">{s.year as string ?? '—'}</span> },
-    { key: 'is_active',      header: 'Status',      render: (s) => <StatusBadge status={s.is_active ? 'active' : 'offline'} size="sm" /> },
+    { key: 'department', header: 'Department', render: (s) => <span className="text-sm text-secondary-text">{s.department as string ?? '—'}</span> },
+    { key: 'year', header: 'Year', render: (s) => <span className="text-sm font-ui text-aubergine">{s.year as string ?? '—'}</span> },
+    { key: 'is_active', header: 'Status', render: (s) => <StatusBadge status={s.is_active ? 'active' : 'offline'} size="sm" /> },
     {
-      key: 'actions', header: '',
+      key: 'actions',
+      header: '',
       render: (s) => (
         <div className="flex gap-1.5 justify-end">
-          <button onClick={() => toggleStatus(s)}
-            className="p-1.5 text-secondary-text hover:text-error rounded transition-colors"
-            title={s.is_active ? 'Deactivate' : 'Activate'}>
-            {s.is_active ? <UserX size={14} /> : <UserCheck size={14} />}
+          <button
+            onClick={() => toggleStatus(s)}
+            className="p-2 text-secondary-text hover:text-aubergine hover:bg-lavender rounded-lg transition-colors"
+            title={s.is_active ? 'Deactivate' : 'Activate'}
+            aria-label={s.is_active ? `Deactivate ${s.name}` : `Activate ${s.name}`}
+          >
+            {s.is_active ? <UserX size={15} /> : <UserCheck size={15} />}
           </button>
         </div>
       ),
@@ -113,30 +119,35 @@ export const UserManagement: React.FC = () => {
 
   const counsellorColumns: Column<UserRow>[] = [
     {
-      key: 'name', header: 'Counsellor',
+      key: 'name',
+      header: 'Counsellor',
       render: (c) => (
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-teal/20 rounded-full flex items-center justify-center text-teal text-xs font-bold flex-shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 bg-mocha-soft text-mocha rounded-xl flex items-center justify-center text-xs font-ui font-bold flex-shrink-0">
             {(c.name as string).split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
           </div>
           <div>
-            <p className="text-sm font-medium text-main-text">{c.name as string}</p>
+            <p className="text-sm font-ui font-bold text-aubergine">{c.name as string}</p>
             <p className="text-xs text-secondary-text">{c.email as string}</p>
           </div>
         </div>
       ),
     },
-    { key: 'title',               header: 'Title',       render: (c) => <span className="text-sm text-secondary-text">{c.title as string ?? '—'}</span> },
-    { key: 'availability_status', header: 'Status',      render: (c) => <StatusBadge status={c.availability_status as string ?? 'offline'} size="sm" /> },
-    { key: 'is_active',           header: 'Active',      render: (c) => <StatusBadge status={c.is_active ? 'active' : 'offline'} size="sm" /> },
+    { key: 'title', header: 'Title', render: (c) => <span className="text-sm text-secondary-text">{c.title as string ?? '—'}</span> },
+    { key: 'availability_status', header: 'Availability', render: (c) => <StatusBadge status={c.availability_status as string ?? 'offline'} size="sm" /> },
+    { key: 'is_active', header: 'Account', render: (c) => <StatusBadge status={c.is_active ? 'active' : 'offline'} size="sm" /> },
     {
-      key: 'actions', header: '',
+      key: 'actions',
+      header: '',
       render: (c) => (
         <div className="flex gap-1.5 justify-end">
-          <button onClick={() => toggleStatus(c)}
-            className="p-1.5 text-secondary-text hover:text-error rounded transition-colors"
-            title={c.is_active ? 'Deactivate' : 'Activate'}>
-            {c.is_active ? <UserX size={14} /> : <UserCheck size={14} />}
+          <button
+            onClick={() => toggleStatus(c)}
+            className="p-2 text-secondary-text hover:text-aubergine hover:bg-lavender rounded-lg transition-colors"
+            title={c.is_active ? 'Deactivate' : 'Activate'}
+            aria-label={c.is_active ? `Deactivate ${c.name}` : `Activate ${c.name}`}
+          >
+            {c.is_active ? <UserX size={15} /> : <UserCheck size={15} />}
           </button>
         </div>
       ),
@@ -144,52 +155,57 @@ export const UserManagement: React.FC = () => {
   ];
 
   const isLoading = tab === 'students' ? loadS : loadC;
-  const error     = tab === 'students' ? errS  : errC;
-  const refetch   = tab === 'students' ? refetchS : refetchC;
+  const error = tab === 'students' ? errS : errC;
+  const refetch = tab === 'students' ? refetchS : refetchC;
 
   return (
-    <div>
-      <div className="page-header">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="page-title">User & Staff Management</h1>
-            <p className="page-subtitle">Manage student accounts and counsellor profiles</p>
-          </div>
-          <button className="btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
-            <UserPlus size={15} />Add User
-          </button>
+    <div className="space-y-6">
+      <div className="page-header mb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="page-title">User &amp; Staff Management</h1>
+          <p className="page-subtitle">Manage student accounts, counsellor profiles, and account status</p>
         </div>
+        <button className="btn-marigold btn-sm rounded-full self-start sm:self-auto" onClick={() => setCreateOpen(true)}>
+          <UserPlus size={15} /> Add User
+        </button>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Students',    value: students.length },
-          { label: 'Active Students',   value: students.filter((s: UserRow) => s.is_active).length,  color: 'text-success' },
-          { label: 'Counsellors',       value: counsellors.length,                         color: 'text-teal' },
-          { label: 'Inactive Accounts', value: students.filter((s: UserRow) => !s.is_active).length,  color: 'text-secondary-text' },
+          { label: 'Total Students', value: students.length, color: 'text-aubergine' },
+          { label: 'Active Students', value: students.filter((s: UserRow) => s.is_active).length, color: 'text-success' },
+          { label: 'Counsellors', value: counsellors.length, color: 'text-mocha' },
+          { label: 'Inactive Students', value: students.filter((s: UserRow) => !s.is_active).length, color: 'text-secondary-text' },
         ].map(s => (
-          <div key={s.label} className="card p-4 text-center">
-            <p className={`text-2xl font-heading font-bold ${s.color ?? 'text-primary'}`}>{s.value}</p>
-            <p className="text-xs text-secondary-text mt-1">{s.label}</p>
+          <div key={s.label} className="card p-5 bg-white text-center">
+            <p className={`text-2xl sm:text-3xl font-ui font-extrabold ${s.color}`}>{s.value}</p>
+            <p className="text-xs font-ui text-secondary-text mt-1">{s.label}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
-        <div className="flex gap-1 p-1 bg-white border border-border rounded-lg">
+      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+        <div className="flex gap-1 p-1 bg-white border border-ice-silver rounded-xl">
           {(['students', 'counsellors'] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)}
-              className={`px-4 py-1.5 text-sm font-medium rounded-md capitalize transition-colors ${tab === t ? 'bg-primary text-white' : 'text-secondary-text hover:bg-ivory'}`}>
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-4 py-1.5 text-xs font-ui font-semibold rounded-lg capitalize transition-all ${
+                tab === t ? 'bg-aubergine text-white shadow-sm' : 'text-secondary-text hover:text-aubergine'
+              }`}
+            >
               {t}
             </button>
           ))}
         </div>
         {tab === 'students' && (
-          <SearchBar value={search} onChange={setSearch} placeholder="Search students…" className="flex-1 max-w-sm" />
+          <SearchBar value={search} onChange={setSearch} placeholder="Search students…" className="w-full sm:w-72" />
         )}
       </div>
 
-      {isLoading ? <LoadingSkeleton rows={5} /> : error ? (
+      {isLoading ? (
+        <LoadingSkeleton rows={5} />
+      ) : error ? (
         <ApiErrorState error={error} onRetry={refetch} />
       ) : tab === 'students' ? (
         <DataTable columns={studentColumns} data={students} keyExtractor={s => s.id as string} emptyMessage="No students found" />
@@ -199,7 +215,7 @@ export const UserManagement: React.FC = () => {
 
       <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Create User Account" size="lg">
         <form onSubmit={handleCreateUser} className="p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <FormSelect
               label="Role"
               value={form.role}
@@ -219,7 +235,7 @@ export const UserManagement: React.FC = () => {
               required
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <FormInput
               label="Email"
               type="email"
@@ -238,7 +254,7 @@ export const UserManagement: React.FC = () => {
             />
           </div>
           {form.role === 'student' && (
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid sm:grid-cols-3 gap-4">
               <FormInput
                 label="Student ID"
                 value={form.student_id}
@@ -282,7 +298,7 @@ export const UserManagement: React.FC = () => {
           />
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={() => setCreateOpen(false)} className="btn-ghost flex-1">Cancel</button>
-            <button type="submit" disabled={creating} className="btn-primary flex-1">
+            <button type="submit" disabled={creating} className="btn-marigold flex-1">
               {creating ? 'Creating…' : 'Create User'}
             </button>
           </div>

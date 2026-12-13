@@ -5,6 +5,7 @@ import { Modal } from '../../components/common/Modal';
 import { FormInput, FormSelect } from '../../components/forms/FormInput';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ApiErrorState } from '../../components/common/ApiErrorState';
+import { TiltCard } from '../../components/common/TiltCard';
 import { toast } from '../../store/toastStore';
 import { useApi } from '../../hooks/useApi';
 import { counsellorService, type AvailableSlotsResponse } from '../../services/counsellorService';
@@ -92,107 +93,119 @@ export const FaceToFace: React.FC = () => {
       const msg = getApiErrorMessage(err, 'This slot is no longer available. Please choose another.');
       setBookingError(msg);
       toast.error('Booking failed', msg);
-      // Re-fetch live slots so any newly claimed slot disappears immediately
       await fetchSlots(selectedCounsellorId, selectedDate);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (loadingC || loadingL) return (
-    <div>
-      <div className="page-header"><h1 className="page-title">Face-to-Face Counselling</h1></div>
-      <LoadingSkeleton rows={3} />
-    </div>
-  );
+  if (loadingC || loadingL) {
+    return (
+      <div>
+        <div className="page-header"><h1 className="page-title">Face-to-Face Counselling</h1></div>
+        <LoadingSkeleton rows={3} />
+      </div>
+    );
+  }
 
-  if (errC || errL) return (
-    <div>
-      <div className="page-header"><h1 className="page-title">Face-to-Face Counselling</h1></div>
-      <ApiErrorState error={errC ?? errL ?? 'Failed to load'} onRetry={() => { refetchC(); refetchL(); }} />
-    </div>
-  );
+  if (errC || errL) {
+    return (
+      <div>
+        <div className="page-header"><h1 className="page-title">Face-to-Face Counselling</h1></div>
+        <ApiErrorState error={errC ?? errL ?? 'Failed to load'} onRetry={() => { refetchC(); refetchL(); }} />
+      </div>
+    );
+  }
 
   const todayIso = new Date().toISOString().split('T')[0];
 
   return (
-    <div>
-      <div className="page-header">
-        <h1 className="page-title">Face-to-Face Counselling</h1>
-        <p className="page-subtitle">In-person appointments at campus wellbeing centres</p>
+    <div className="space-y-8">
+      <div className="page-header mb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="page-title">Face-to-Face Counselling</h1>
+          <p className="page-subtitle">Schedule private in-person sessions at campus wellbeing centres</p>
+        </div>
+        <button className="btn-marigold btn-sm rounded-full self-start sm:self-auto" onClick={() => openModalForCounsellor('')}>
+          <Calendar size={15} /> Book Appointment
+        </button>
       </div>
 
-      {/* Locations */}
-      <section className="mb-8">
-        <h2 className="text-base font-heading font-semibold text-main-text mb-4">Campus Locations</h2>
-        <div className="grid md:grid-cols-3 gap-4">
+      {/* Campus Locations */}
+      <section>
+        <h2 className="text-lg font-heading font-bold text-aubergine mb-4">Campus Wellbeing Locations</h2>
+        <div className="grid md:grid-cols-3 gap-5">
           {(locations as CampusLocation[]).map(loc => (
-            <div key={loc.id} className="card p-5">
-              <div className="w-10 h-10 bg-mint rounded-lg flex items-center justify-center mb-3">
-                <MapPin size={18} className="text-primary" />
+            <TiltCard key={loc.id} className="card p-5 bg-white">
+              <div className="w-10 h-10 bg-lavender rounded-xl flex items-center justify-center mb-3.5 text-aubergine">
+                <MapPin size={18} />
               </div>
-              <h4 className="font-heading font-semibold text-main-text mb-1">{loc.name}</h4>
-              <div className="space-y-1.5 mt-2">
-                <div className="flex items-start gap-2 text-xs text-secondary-text">
-                  <MapPin size={12} className="flex-shrink-0 mt-0.5" />
+              <h3 className="text-base font-heading font-bold text-aubergine mb-2">{loc.name}</h3>
+              <div className="space-y-2 text-xs text-secondary-text">
+                <div className="flex items-start gap-2">
+                  <MapPin size={13} className="flex-shrink-0 mt-0.5 text-mocha" />
                   <span>{loc.building}, {loc.floor}, {loc.room}</span>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-secondary-text">
-                  <Clock size={12} /><span>{loc.hours}</span>
+                <div className="flex items-center gap-2">
+                  <Clock size={13} className="text-mocha" />
+                  <span>{loc.hours}</span>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-secondary-text">
-                  <Phone size={12} /><span>{loc.phone}</span>
+                <div className="flex items-center gap-2">
+                  <Phone size={13} className="text-mocha" />
+                  <span>{loc.phone}</span>
                 </div>
-                <div className="flex items-start gap-2 text-xs text-secondary-text">
-                  <Users size={12} className="flex-shrink-0 mt-0.5" />
-                  <span>{loc.counsellors.join(', ')}</span>
+                <div className="flex items-start gap-2 pt-1 border-t border-ice-silver/60">
+                  <Users size={13} className="flex-shrink-0 mt-0.5 text-aubergine" />
+                  <span className="text-main-text font-medium">{loc.counsellors.join(', ')}</span>
                 </div>
               </div>
-            </div>
+            </TiltCard>
           ))}
         </div>
       </section>
 
       {/* Counsellors */}
       <section>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-heading font-semibold text-main-text">Available Counsellors</h2>
-          <button className="btn-primary btn-sm" onClick={() => openModalForCounsellor('')}>
-            <Calendar size={15} />Book Appointment
-          </button>
-        </div>
+        <h2 className="text-lg font-heading font-bold text-aubergine mb-4">Campus Counsellors</h2>
         <div className="grid md:grid-cols-2 gap-5">
-          {counsellors.map(c => (
-            <div key={c.id} className="card p-5">
-              <div className="flex items-start gap-4">
-                <div className="w-14 h-14 bg-primary rounded-full flex items-center justify-center text-white text-lg font-bold flex-shrink-0">
-                  {c.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-heading font-semibold text-main-text">{c.name}</h4>
-                    <StatusBadge status={c.availabilityStatus} size="sm" />
+          {counsellors.map(c => {
+            const initials = c.name.split(' ').map(n => n[0]).join('').substring(0, 2);
+            return (
+              <TiltCard key={c.id} className="card p-6 bg-white">
+                <div className="flex items-start gap-4">
+                  <div className="w-14 h-14 bg-gradient-to-br from-aubergine to-aubergine-700 rounded-2xl flex items-center justify-center text-marigold text-lg font-ui font-bold flex-shrink-0 shadow-sm">
+                    {initials}
                   </div>
-                  <p className="text-xs text-teal mt-0.5">{c.title}</p>
-                  <p className="text-xs text-secondary-text mt-1">{c.experience} years experience · {c.location}</p>
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {c.specialisations.slice(0, 3).map(s => (
-                      <span key={s} className="text-[10px] bg-mint text-primary px-1.5 py-0.5 rounded">{s}</span>
-                    ))}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-lg font-heading font-bold text-aubergine truncate">{c.name}</h3>
+                      <StatusBadge status={c.availabilityStatus} size="sm" />
+                    </div>
+                    <p className="text-xs font-ui font-semibold text-mocha mt-0.5">{c.title}</p>
+                    <p className="text-xs text-secondary-text mt-1">{c.experience} years experience · {c.location}</p>
+                    <div className="flex flex-wrap gap-1.5 mt-2.5">
+                      {c.specialisations.slice(0, 3).map(s => (
+                        <span key={s} className="text-[11px] font-ui bg-lavender-light text-aubergine px-2 py-0.5 rounded-full">
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-xs text-secondary-text mt-2.5 line-clamp-2 leading-relaxed">{c.bio}</p>
+                    <button
+                      className="btn-primary btn-sm mt-4 rounded-xl"
+                      onClick={() => openModalForCounsellor(c.id)}
+                    >
+                      <Calendar size={14} /> Request Appointment
+                    </button>
                   </div>
-                  <p className="text-xs text-secondary-text mt-2 line-clamp-2">{c.bio}</p>
-                  <button className="btn-primary btn-sm mt-3"
-                    onClick={() => openModalForCounsellor(c.id)}>
-                    <Calendar size={14} />Request Appointment
-                  </button>
                 </div>
-              </div>
-            </div>
-          ))}
+              </TiltCard>
+            );
+          })}
         </div>
       </section>
 
-      {/* Booking modal */}
+      {/* Booking Modal */}
       <Modal isOpen={bookingModal} onClose={() => setBookingModal(false)} title="Book Face-to-Face Appointment" size="lg">
         <form onSubmit={onSubmit} className="p-6 space-y-4">
           <FormSelect
@@ -229,26 +242,26 @@ export const FaceToFace: React.FC = () => {
             </div>
 
             {!selectedCounsellorId || !selectedDate ? (
-              <div className="p-3 rounded-lg bg-ivory border border-border text-xs text-secondary-text">
+              <div className="p-3.5 rounded-xl bg-lavender-light/60 border border-lavender text-xs text-secondary-text">
                 Select a counsellor and date to view available appointment slots.
               </div>
             ) : loadingSlots ? (
-              <div className="p-3 rounded-lg bg-ivory border border-border text-xs text-secondary-text">
+              <div className="p-3.5 rounded-xl bg-lavender-light/60 border border-lavender text-xs text-secondary-text">
                 Loading available slots…
               </div>
             ) : slotsError ? (
-              <div className="p-3 rounded-lg bg-error/10 border border-error/20 text-xs text-error flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-xl bg-error/10 border border-error/20 text-xs text-error flex items-center justify-between gap-2">
                 <span>{slotsError}</span>
                 <button
                   type="button"
                   onClick={() => fetchSlots(selectedCounsellorId, selectedDate)}
-                  className="underline font-medium"
+                  className="underline font-semibold"
                 >
                   Retry
                 </button>
               </div>
             ) : !slotsData || slotsData.slots.length === 0 ? (
-              <div className="p-3 rounded-lg bg-ivory border border-border text-xs text-secondary-text">
+              <div className="p-3.5 rounded-xl bg-lavender-light/60 border border-lavender text-xs text-secondary-text">
                 {slotsData?.unavailable_reason || 'No available appointment slots for this date. Please select another day.'}
               </div>
             ) : (
@@ -264,14 +277,14 @@ export const FaceToFace: React.FC = () => {
                         setSelectedTime(slot.time);
                         setBookingError(null);
                       }}
-                      className={`px-2.5 py-2 rounded-lg border text-xs font-medium text-center transition-colors ${
+                      className={`px-2.5 py-2 rounded-xl border text-xs font-ui font-semibold text-center transition-all ${
                         isChosen
-                          ? 'bg-primary text-white border-primary'
-                          : 'bg-white text-main-text border-border hover:border-primary/40 hover:bg-mint/40'
+                          ? 'bg-aubergine text-white border-aubergine shadow-sm'
+                          : 'bg-white text-aubergine border-ice-silver hover:border-aubergine/40 hover:bg-lavender-light'
                       }`}
                     >
                       <div>{slot.time}</div>
-                      <div className={`text-[10px] capitalize ${isChosen ? 'text-white/80' : 'text-secondary-text'}`}>
+                      <div className={`text-[10px] capitalize ${isChosen ? 'text-marigold' : 'text-secondary-text'}`}>
                         {slot.period}
                       </div>
                     </button>
@@ -282,7 +295,7 @@ export const FaceToFace: React.FC = () => {
           </div>
 
           {bookingError && (
-            <div className="p-3 rounded-lg bg-error/10 border border-error/25 text-xs text-error">
+            <div className="p-3.5 rounded-xl bg-error/10 border border-error/25 text-xs text-error">
               {bookingError}
             </div>
           )}
@@ -297,7 +310,7 @@ export const FaceToFace: React.FC = () => {
               className="form-input"
             />
           </div>
-          <div className="bg-primary/5 rounded-lg p-3 text-xs text-secondary-text">
+          <div className="bg-lavender-light/70 border border-lavender rounded-xl p-3.5 text-xs text-secondary-text">
             Your appointment request will be reviewed and confirmed within 1 working day. All sessions are confidential.
           </div>
           <div className="flex gap-3">
@@ -305,7 +318,7 @@ export const FaceToFace: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting || !selectedCounsellorId || !selectedDate || !selectedTime}
-              className="btn-primary flex-1"
+              className="btn-marigold flex-1"
             >
               {isSubmitting ? 'Submitting…' : 'Request Appointment'}
             </button>

@@ -11,17 +11,17 @@ interface ProgressBarProps {
 }
 
 const colorMap = {
-  primary: 'bg-primary',
-  teal: 'bg-teal',
+  primary: 'bg-gradient-to-r from-aubergine to-aubergine-500',
+  teal: 'bg-gradient-to-r from-mocha to-mocha-light',
   success: 'bg-success',
-  warning: 'bg-warning',
+  warning: 'bg-gradient-to-r from-marigold to-marigold-400',
   error: 'bg-error',
 };
 
 const heightMap = {
   sm: 'h-1.5',
   md: 'h-2.5',
-  lg: 'h-4',
+  lg: 'h-3.5',
 };
 
 export const ProgressBar: React.FC<ProgressBarProps> = ({
@@ -32,12 +32,12 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   return (
     <div className={className}>
       {(label || showLabel) && (
-        <div className="flex justify-between items-center mb-1">
-          {label && <span className="text-xs text-secondary-text">{label}</span>}
-          {showLabel && <span className="text-xs font-medium text-main-text">{Math.round(percentage)}%</span>}
+        <div className="flex justify-between items-center mb-1.5">
+          {label && <span className="text-xs font-ui text-secondary-text">{label}</span>}
+          {showLabel && <span className="text-xs font-ui font-semibold text-aubergine">{Math.round(percentage)}%</span>}
         </div>
       )}
-      <div className={`w-full bg-border rounded-full overflow-hidden ${heightMap[size]}`}>
+      <div className={`w-full bg-lavender rounded-full overflow-hidden ${heightMap[size]}`}>
         <div
           className={`${heightMap[size]} ${colorMap[color]} rounded-full transition-all duration-500`}
           style={{ width: `${percentage}%` }}

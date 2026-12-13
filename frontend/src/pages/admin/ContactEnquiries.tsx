@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Eye, CheckCircle, Clock, Inbox } from 'lucide-react';
+import { Mail, Eye, CheckCircle2, Clock, Inbox } from 'lucide-react';
 import { format } from 'date-fns';
 import { SearchBar } from '../../components/common/SearchBar';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -78,7 +78,7 @@ export const ContactEnquiries: React.FC = () => {
       header: 'Sender',
       render: (item) => (
         <div>
-          <p className="text-sm font-medium text-main-text">{item.name}</p>
+          <p className="text-sm font-ui font-bold text-aubergine">{item.name}</p>
           <p className="text-xs text-secondary-text">{item.email}</p>
         </div>
       ),
@@ -88,7 +88,7 @@ export const ContactEnquiries: React.FC = () => {
       header: 'Subject',
       render: (item) => (
         <div>
-          <p className="text-sm text-main-text capitalize">{item.subject}</p>
+          <p className="text-sm font-ui font-medium text-main-text capitalize">{item.subject}</p>
           <p className="text-xs text-secondary-text line-clamp-1 max-w-xs">{item.message}</p>
         </div>
       ),
@@ -104,7 +104,7 @@ export const ContactEnquiries: React.FC = () => {
       key: 'createdAt',
       header: 'Received',
       render: (item) => (
-        <span className="text-xs text-secondary-text">
+        <span className="text-xs font-ui text-secondary-text">
           {item.createdAt ? format(new Date(item.createdAt), 'MMM d, yyyy') : '—'}
         </span>
       ),
@@ -116,9 +116,9 @@ export const ContactEnquiries: React.FC = () => {
         <div className="flex justify-end">
           <button
             onClick={() => openDetail(item)}
-            className="btn-secondary btn-sm"
+            className="btn-secondary btn-sm rounded-xl"
           >
-            <Eye size={13} />View
+            <Eye size={13} /> View
           </button>
         </div>
       ),
@@ -126,28 +126,28 @@ export const ContactEnquiries: React.FC = () => {
   ];
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="space-y-6">
+      <div className="page-header mb-0">
         <h1 className="page-title">Contact Enquiries</h1>
-        <p className="page-subtitle">Review and respond to public contact & support enquiries</p>
+        <p className="page-subtitle">Review, track, and respond to public campus support enquiries</p>
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Enquiries', value: totalAll, icon: Inbox, color: 'text-primary' },
-          { label: 'New', value: counts.new ?? 0, icon: Mail, color: 'text-warning' },
-          { label: 'In Progress', value: counts.in_progress ?? 0, icon: Clock, color: 'text-teal' },
-          { label: 'Resolved', value: counts.resolved ?? 0, icon: CheckCircle, color: 'text-success' },
+          { label: 'Total Enquiries', value: totalAll, icon: Inbox, color: 'text-aubergine' },
+          { label: 'New', value: counts.new ?? 0, icon: Mail, color: 'text-marigold-700' },
+          { label: 'In Progress', value: counts.in_progress ?? 0, icon: Clock, color: 'text-mocha' },
+          { label: 'Resolved', value: counts.resolved ?? 0, icon: CheckCircle2, color: 'text-success' },
         ].map(s => (
-          <div key={s.label} className="card p-4">
+          <div key={s.label} className="card p-5 bg-white">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-secondary-text uppercase tracking-wide font-semibold">{s.label}</p>
-                <p className={`text-2xl font-heading font-bold mt-1 ${s.color}`}>{s.value}</p>
+                <p className="text-[11px] font-ui text-secondary-text uppercase tracking-wider font-semibold">{s.label}</p>
+                <p className={`text-2xl font-ui font-extrabold mt-1.5 ${s.color}`}>{s.value}</p>
               </div>
-              <div className="p-2 bg-mint rounded-lg">
-                <s.icon size={16} className="text-primary" />
+              <div className="p-2.5 bg-lavender rounded-xl text-aubergine">
+                <s.icon size={16} />
               </div>
             </div>
           </div>
@@ -155,21 +155,21 @@ export const ContactEnquiries: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
-        <div className="flex gap-1 p-1 bg-white border border-border rounded-lg">
+      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+        <div className="flex flex-wrap gap-1 p-1 bg-white border border-ice-silver rounded-xl">
           {(['all', 'new', 'in_progress', 'resolved'] as const).map(st => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-3.5 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                statusFilter === st ? 'bg-primary text-white' : 'text-secondary-text hover:bg-ivory'
+              className={`px-3.5 py-1.5 text-xs font-ui font-semibold rounded-lg transition-all ${
+                statusFilter === st ? 'bg-aubergine text-white shadow-sm' : 'text-secondary-text hover:text-aubergine'
               }`}
             >
               {st === 'all' ? 'All' : statusLabels[st]}
             </button>
           ))}
         </div>
-        <SearchBar value={search} onChange={setSearch} placeholder="Search by name, email, or subject…" className="flex-1 max-w-sm" />
+        <SearchBar value={search} onChange={setSearch} placeholder="Search by name, email, or subject…" className="w-full sm:w-80" />
       </div>
 
       {isLoading ? (
@@ -194,16 +194,16 @@ export const ContactEnquiries: React.FC = () => {
       >
         {selected && (
           <form onSubmit={handleSave} className="p-6 space-y-4">
-            <div className="grid sm:grid-cols-2 gap-4 p-4 rounded-lg bg-ivory border border-border text-sm">
+            <div className="grid sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-lavender-light/50 border border-lavender text-sm">
               <div>
-                <p className="text-xs text-secondary-text">Sender</p>
-                <p className="font-semibold text-main-text">{selected.name}</p>
-                <p className="text-xs text-primary">{selected.email}</p>
+                <p className="text-[11px] font-ui font-semibold uppercase tracking-wider text-secondary-text">Sender</p>
+                <p className="font-ui font-bold text-aubergine mt-0.5">{selected.name}</p>
+                <p className="text-xs text-mocha">{selected.email}</p>
                 {selected.phone && <p className="text-xs text-secondary-text mt-0.5">{selected.phone}</p>}
               </div>
               <div>
-                <p className="text-xs text-secondary-text">Subject & Received</p>
-                <p className="font-semibold text-main-text capitalize">{selected.subject}</p>
+                <p className="text-[11px] font-ui font-semibold uppercase tracking-wider text-secondary-text">Subject &amp; Received</p>
+                <p className="font-ui font-bold text-aubergine capitalize mt-0.5">{selected.subject}</p>
                 <p className="text-xs text-secondary-text mt-0.5">
                   {selected.createdAt ? format(new Date(selected.createdAt), 'MMM d, yyyy h:mm a') : '—'}
                 </p>
@@ -211,8 +211,8 @@ export const ContactEnquiries: React.FC = () => {
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-secondary-text uppercase tracking-wide mb-1.5">Message</p>
-              <div className="p-4 rounded-lg bg-white border border-border text-sm text-main-text whitespace-pre-wrap leading-relaxed">
+              <p className="text-xs font-ui font-semibold text-secondary-text uppercase tracking-wider mb-1.5">Message</p>
+              <div className="p-4 rounded-xl bg-ivory border border-ice-silver text-sm text-main-text whitespace-pre-wrap leading-relaxed">
                 {selected.message}
               </div>
             </div>
@@ -238,7 +238,7 @@ export const ContactEnquiries: React.FC = () => {
 
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => setSelected(null)} className="btn-ghost flex-1">Cancel</button>
-              <button type="submit" disabled={saving} className="btn-primary flex-1">
+              <button type="submit" disabled={saving} className="btn-marigold flex-1">
                 {saving ? 'Saving…' : 'Save Update'}
               </button>
             </div>

@@ -18,6 +18,8 @@ const About = lazy(() => import('../pages/public/About').then((m) => ({ default:
 const Services = lazy(() => import('../pages/public/Services').then((m) => ({ default: m.Services })));
 const Resources = lazy(() => import('../pages/public/Resources').then((m) => ({ default: m.Resources })));
 const Contact = lazy(() => import('../pages/public/Contact').then((m) => ({ default: m.Contact })));
+const HowItWorks = lazy(() => import('../pages/public/HowItWorks').then((m) => ({ default: m.HowItWorks })));
+const OurImpact = lazy(() => import('../pages/public/OurImpact').then((m) => ({ default: m.OurImpact })));
 const Register = lazy(() => import('../pages/auth/Register').then((m) => ({ default: m.Register })));
 const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword').then((m) => ({ default: m.ForgotPassword })));
 
@@ -68,6 +70,8 @@ export const AppRouter: React.FC = () => (
       <Route path="/services" element={<Services />} />
       <Route path="/resources" element={<Resources />} />
       <Route path="/contact" element={<Contact />} />
+      <Route path="/how-it-works" element={<HowItWorks />} />
+      <Route path="/impact" element={<OurImpact />} />
     </Route>
 
     {/* Auth */}

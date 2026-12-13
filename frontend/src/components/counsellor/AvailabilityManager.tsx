@@ -181,15 +181,15 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
   const todayIso = new Date().toISOString().split('T')[0];
 
   return (
-    <div className="grid lg:grid-cols-3 gap-6 mt-6">
+    <div className="grid lg:grid-cols-3 gap-6">
       {/* Weekly Schedule Editor */}
-      <div className="lg:col-span-2 card p-6">
+      <div className="lg:col-span-2 card p-6 bg-white">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
           <div>
-            <h3 className="font-heading font-semibold text-main-text flex items-center gap-2">
-              <Clock size={17} className="text-primary" />
+            <h2 className="text-lg font-heading font-bold text-aubergine flex items-center gap-2">
+              <Clock size={18} className="text-marigold-600" />
               Weekly Availability Schedule
-            </h3>
+            </h2>
             <p className="text-xs text-secondary-text mt-0.5">
               Configure working days and Morning, Afternoon, and Evening hours independently
             </p>
@@ -199,7 +199,7 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
               aria-label="Schedule timezone"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="form-input text-xs py-1.5 px-2.5 w-auto"
+              className="form-input text-xs py-2 px-3 w-auto"
             >
               {TIMEZONES.map((tz) => (
                 <option key={tz} value={tz}>
@@ -211,7 +211,7 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="btn-primary btn-sm"
+              className="btn-marigold btn-sm rounded-xl"
             >
               <Save size={14} />
               {saving ? 'Saving…' : 'Save Schedule'}
@@ -229,10 +229,10 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
                 key={d.day_of_week}
                 type="button"
                 onClick={() => setSelectedDow(d.day_of_week)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5 ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-ui font-semibold border transition-all flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-ivory text-main-text border-border hover:border-primary/40'
+                    ? 'bg-aubergine text-white border-aubergine shadow-sm'
+                    : 'bg-ivory text-aubergine border-ice-silver hover:border-aubergine/40'
                 }`}
               >
                 <span>{d.day_name.slice(0, 3)}</span>
@@ -240,11 +240,11 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
                   className={`w-1.5 h-1.5 rounded-full ${
                     enabledCount > 0
                       ? isSelected
-                        ? 'bg-white'
+                        ? 'bg-marigold'
                         : 'bg-success'
                       : isSelected
-                        ? 'bg-white/40'
-                        : 'bg-secondary-text/30'
+                      ? 'bg-white/40'
+                      : 'bg-secondary-text/30'
                   }`}
                 />
               </button>
@@ -253,16 +253,16 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
         </div>
 
         {saveError && (
-          <div className="mb-4 p-3 rounded-lg bg-error/10 border border-error/25 text-xs text-error">
+          <div className="mb-4 p-3.5 rounded-xl bg-error/10 border border-error/25 text-xs text-error">
             {saveError}
           </div>
         )}
 
         {currentDay && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-lg bg-ivory border border-border">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-lavender-light/55 border border-lavender">
               <div>
-                <p className="text-sm font-semibold text-main-text">{currentDay.day_name}</p>
+                <p className="text-sm font-ui font-bold text-aubergine">{currentDay.day_name}</p>
                 <p className="text-xs text-secondary-text">
                   {currentDay.is_active
                     ? 'Students can book enabled periods on this weekday'
@@ -273,12 +273,12 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
                 <button
                   type="button"
                   onClick={copySelectedToWeekdays}
-                  className="text-xs text-teal hover:underline flex items-center gap-1"
+                  className="text-xs font-ui font-semibold text-mocha hover:underline flex items-center gap-1"
                 >
                   <Copy size={12} /> Copy to Mon–Fri
                 </button>
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <span className="text-xs font-medium text-main-text">
+                  <span className="text-xs font-ui font-semibold text-aubergine">
                     {currentDay.is_active ? 'Active' : 'Inactive'}
                   </span>
                   <div className="relative">
@@ -294,7 +294,7 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
                         }))
                       }
                     />
-                    <div className="w-9 h-5 bg-border rounded-full peer-checked:bg-primary transition-colors" />
+                    <div className="w-9 h-5 bg-ice-silver rounded-full peer-checked:bg-aubergine transition-colors" />
                     <div className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4" />
                   </div>
                 </label>
@@ -305,10 +305,10 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
               {currentDay.periods.map((p) => (
                 <div
                   key={p.period}
-                  className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border transition-colors ${
+                  className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border transition-colors ${
                     currentDay.is_active && p.is_enabled
-                      ? 'bg-white border-border'
-                      : 'bg-ivory/60 border-border/60 opacity-75'
+                      ? 'bg-white border-ice-silver'
+                      : 'bg-ivory/60 border-ice-silver/60 opacity-75'
                   }`}
                 >
                   <label className="flex items-center gap-3 cursor-pointer min-w-[140px]">
@@ -325,10 +325,10 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
                           })
                         }
                       />
-                      <div className="w-8 h-4 bg-border rounded-full peer-checked:bg-primary transition-colors" />
+                      <div className="w-8 h-4 bg-ice-silver rounded-full peer-checked:bg-aubergine transition-colors" />
                       <div className="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-transform peer-checked:translate-x-4" />
                     </div>
-                    <span className="text-sm font-medium text-main-text">
+                    <span className="text-sm font-ui font-semibold text-aubergine">
                       {PERIOD_LABELS[p.period]}
                     </span>
                   </label>
@@ -344,9 +344,9 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
                           start_time: e.target.value,
                         })
                       }
-                      className="form-input text-xs py-1 px-2 w-28"
+                      className="form-input text-xs py-1.5 px-2.5 w-28"
                     />
-                    <span className="text-xs text-secondary-text">to</span>
+                    <span className="text-xs font-ui text-secondary-text">to</span>
                     <input
                       type="time"
                       aria-label={`${currentDay.day_name} ${p.period} end`}
@@ -357,7 +357,7 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
                           end_time: e.target.value,
                         })
                       }
-                      className="form-input text-xs py-1 px-2 w-28"
+                      className="form-input text-xs py-1.5 px-2.5 w-28"
                     />
                   </div>
                 </div>
@@ -368,13 +368,13 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
       </div>
 
       {/* Unavailable Dates / Leave Days */}
-      <div className="card p-6">
-        <h3 className="font-heading font-semibold text-main-text flex items-center gap-2 mb-1">
-          <CalendarOff size={17} className="text-primary" />
+      <div className="card p-6 bg-white">
+        <h2 className="text-lg font-heading font-bold text-aubergine flex items-center gap-2 mb-1">
+          <CalendarOff size={18} className="text-mocha" />
           Unavailable Dates
-        </h3>
+        </h2>
         <p className="text-xs text-secondary-text mb-4">
-          Block specific dates for leave, conferences, or holidays
+          Block specific dates for leave, conferences, or campus holidays
         </p>
 
         <form onSubmit={handleAddUnavailableDate} className="space-y-3 mb-5">
@@ -405,15 +405,15 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
           <button
             type="submit"
             disabled={addingLeave || !leaveDate}
-            className="btn-secondary btn-sm w-full"
+            className="btn-secondary btn-sm w-full rounded-xl"
           >
             <Plus size={14} />
             {addingLeave ? 'Adding…' : 'Mark Date Unavailable'}
           </button>
         </form>
 
-        <div className="border-t border-border pt-4">
-          <p className="text-xs font-semibold text-main-text mb-2">
+        <div className="border-t border-ice-silver pt-4">
+          <p className="text-xs font-ui font-bold text-aubergine mb-2.5">
             Blocked Dates ({availability.unavailable_dates.length})
           </p>
           {availability.unavailable_dates.length === 0 ? (
@@ -421,14 +421,14 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
               No unavailable dates configured
             </p>
           ) : (
-            <div className="space-y-2 max-h-56 overflow-y-auto">
+            <div className="space-y-2 max-h-56 overflow-y-auto scrollbar-thin">
               {availability.unavailable_dates.map((lv) => (
                 <div
                   key={lv.id}
-                  className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-ivory border border-border text-xs"
+                  className="flex items-center justify-between gap-2 p-3 rounded-xl bg-ivory border border-ice-silver text-xs"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-main-text">{lv.date}</p>
+                    <p className="font-ui font-bold text-aubergine">{lv.date}</p>
                     {lv.reason && (
                       <p className="text-[11px] text-secondary-text truncate">{lv.reason}</p>
                     )}
@@ -438,9 +438,9 @@ export const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({
                     disabled={removingLeaveId === lv.id}
                     onClick={() => handleRemoveUnavailableDate(lv.id)}
                     aria-label={`Remove unavailable date ${lv.date}`}
-                    className="p-1.5 text-secondary-text hover:text-error rounded transition-colors"
+                    className="p-1.5 text-secondary-text hover:text-error rounded-lg transition-colors"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={14} />
                   </button>
                 </div>
               ))}

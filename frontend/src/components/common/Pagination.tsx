@@ -20,15 +20,17 @@ export const Pagination: React.FC<PaginationProps> = ({ page, pageSize, total, o
   });
 
   return (
-    <div className="flex items-center justify-between px-1 py-3">
-      <p className="text-xs text-secondary-text">
-        Showing {start}–{end} of {total}
+    <div className="flex items-center justify-between px-1 py-3.5">
+      <p className="text-xs font-ui text-secondary-text">
+        Showing <span className="font-semibold text-aubergine">{start}–{end}</span> of{' '}
+        <span className="font-semibold text-aubergine">{total}</span>
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
-          className="p-1.5 rounded-md border border-border text-secondary-text hover:bg-mint hover:text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-1.5 rounded-lg border border-ice-silver text-secondary-text hover:bg-lavender hover:text-aubergine disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          aria-label="Previous page"
         >
           <ChevronLeft size={15} />
         </button>
@@ -42,10 +44,10 @@ export const Pagination: React.FC<PaginationProps> = ({ page, pageSize, total, o
               )}
               <button
                 onClick={() => onPageChange(p)}
-                className={`w-8 h-8 text-xs rounded-md border transition-colors ${
+                className={`w-8 h-8 text-xs font-ui rounded-lg border transition-all ${
                   p === page
-                    ? 'bg-primary text-white border-primary font-semibold'
-                    : 'border-border text-secondary-text hover:bg-mint hover:text-primary'
+                    ? 'bg-aubergine text-white border-aubergine font-semibold shadow-sm'
+                    : 'border-ice-silver text-secondary-text hover:bg-lavender hover:text-aubergine'
                 }`}
               >
                 {p}
@@ -57,7 +59,8 @@ export const Pagination: React.FC<PaginationProps> = ({ page, pageSize, total, o
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
-          className="p-1.5 rounded-md border border-border text-secondary-text hover:bg-mint hover:text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-1.5 rounded-lg border border-ice-silver text-secondary-text hover:bg-lavender hover:text-aubergine disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          aria-label="Next page"
         >
           <ChevronRight size={15} />
         </button>

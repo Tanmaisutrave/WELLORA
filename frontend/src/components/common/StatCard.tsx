@@ -1,5 +1,6 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { TiltCard } from './TiltCard';
 
 interface StatCardProps {
   title: string;
@@ -12,10 +13,10 @@ interface StatCardProps {
 }
 
 const colorMap = {
-  primary: 'bg-primary/8 text-primary',
-  teal: 'bg-teal/10 text-teal',
+  primary: 'bg-lavender text-aubergine',
+  teal: 'bg-mocha-soft text-mocha',
   success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
+  warning: 'bg-marigold-100 text-marigold-700',
   error: 'bg-error/10 text-error',
 };
 
@@ -31,27 +32,31 @@ export const StatCard: React.FC<StatCardProps> = ({
     : '';
 
   return (
-    <div className={`card p-5 ${className}`}>
+    <TiltCard maxTilt={4} className={`card p-5 sm:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-semibold text-secondary-text uppercase tracking-wider truncate">{title}</p>
-          <p className="mt-2 text-3xl font-heading font-bold text-main-text">{value}</p>
+          <p className="text-[11px] font-ui font-semibold text-secondary-text uppercase tracking-wider leading-snug">
+            {title}
+          </p>
+          <p className="mt-2 text-2xl sm:text-3xl font-heading font-bold text-aubergine tracking-tight whitespace-nowrap">
+            {value}
+          </p>
           {subtitle && (
-            <p className="mt-1 text-xs text-secondary-text">{subtitle}</p>
+            <p className="mt-1.5 text-xs text-secondary-text leading-snug">{subtitle}</p>
           )}
           {trend && TrendIcon && (
-            <div className={`flex items-center gap-1 mt-2 ${trendColor}`}>
+            <div className={`inline-flex items-center gap-1 mt-2.5 px-2 py-0.5 rounded-full bg-lavender-light text-xs font-ui font-semibold ${trendColor}`}>
               <TrendIcon size={12} />
-              <span className="text-xs font-medium">{Math.abs(trend.value)}% {trend.label}</span>
+              <span>{trend.value > 0 ? '+' : ''}{trend.value}% {trend.label}</span>
             </div>
           )}
         </div>
         {icon && (
-          <div className={`flex-shrink-0 p-2.5 rounded-lg ${colorMap[color]}`}>
+          <div className={`flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3 ${colorMap[color]}`}>
             {icon}
           </div>
         )}
       </div>
-    </div>
+    </TiltCard>
   );
 };

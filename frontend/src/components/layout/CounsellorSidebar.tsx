@@ -1,7 +1,12 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ClipboardList, MessageSquare, Calendar, User, Bell, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard, ClipboardList, MessageSquare, Calendar, User, Bell, X,
+  LogOut, PanelLeftClose, PanelLeftOpen
+} from 'lucide-react';
 import { WelloraLogo } from '../common/WelloraLogo';
+import { useAuthStore } from '../../store/authStore';
+import { toast } from '../../store/toastStore';
 
 const navItems = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/counsellor/dashboard' },
@@ -19,31 +24,59 @@ interface CounsellorSidebarProps {
 
 export const CounsellorSidebar: React.FC<CounsellorSidebarProps> = ({ isOpen, onClose }) => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuthStore();
+  const [collapsed, setCollapsed] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    toast.success('Signed out', 'You have been signed out successfully.');
+    navigate('/');
+  };
 
   return (
     <>
       {isOpen && (
-        <div className="fixed inset-0 z-20 bg-main-text/30 backdrop-blur-sm lg:hidden" onClick={onClose} />
+        <div className="fixed inset-0 z-20 bg-aubergine-950/45 backdrop-blur-sm lg:hidden" onClick={onClose} />
       )}
-      <aside className={`fixed lg:static inset-y-0 left-0 z-30 w-60 bg-white border-r border-border flex flex-col
-        transition-transform duration-200 ease-in-out
-        ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+      <aside
+        className={`fixed lg:static inset-y-0 left-0 z-30 bg-gradient-to-b from-aubergine via-aubergine-800 to-aubergine-950 text-white shadow-sidebar flex flex-col
+          transition-all duration-200 ease-in-out
+          ${collapsed ? 'lg:w-20 w-64' : 'w-64'}
+          ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
-        <div className="flex items-center justify-between px-5 h-16 border-b border-border flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-              <WelloraLogo size={18} className="text-white" />
+        <div className="flex items-center justify-between px-4 h-16 border-b border-white/10 flex-shrink-0">
+          <Link to="/counsellor/dashboard" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 bg-white/10 border border-white/15 rounded-xl flex items-center justify-center flex-shrink-0">
+              <WelloraLogo size={20} variant="brand" />
             </div>
-            <span className="font-heading font-bold text-primary tracking-tight">WELLORA</span>
-          </div>
-          <button onClick={onClose} className="lg:hidden p-1 text-secondary-text hover:text-primary transition-colors">
+            {!collapsed && (
+              <span className="font-heading font-bold text-lg text-white tracking-tight truncate">
+                WELLORA
+              </span>
+            )}
+          </Link>
+          <button
+            onClick={() => setCollapsed(v => !v)}
+            className="hidden lg:flex p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </button>
+          <button onClick={onClose} className="lg:hidden p-1.5 text-white/70 hover:text-white transition-colors">
             <X size={18} />
           </button>
         </div>
-        <div className="px-5 py-3 border-b border-border flex-shrink-0">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-secondary-text">Counsellor Portal</p>
-        </div>
-        <nav className="flex-1 overflow-y-auto scrollbar-thin py-3 px-3">
+
+        {!collapsed && (
+          <div className="px-5 py-3 border-b border-white/10 flex-shrink-0">
+            <p className="text-[10px] font-ui font-semibold uppercase tracking-widest text-marigold">
+              Counsellor Portal
+            </p>
+          </div>
+        )}
+
+        <nav className="flex-1 overflow-y-auto scrollbar-sidebar py-3 px-3 space-y-0.5">
           {navItems.map(item => {
             const isActive = location.pathname === item.to;
             return (
@@ -51,19 +84,35 @@ export const CounsellorSidebar: React.FC<CounsellorSidebarProps> = ({ isOpen, on
                 key={item.to}
                 to={item.to}
                 onClick={onClose}
-                className={isActive ? 'sidebar-link-active mb-0.5' : 'sidebar-link-inactive mb-0.5'}
+                title={collapsed ? item.label : undefined}
+                className={`${isActive ? 'sidebar-link-active' : 'sidebar-link-inactive'} ${
+                  collapsed ? 'lg:justify-center lg:px-2.5' : ''
+                }`}
               >
                 <item.icon size={17} className="flex-shrink-0" />
-                <span className="truncate">{item.label}</span>
+                {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
           })}
         </nav>
-        <div className="p-4 border-t border-border flex-shrink-0">
-          <div className="text-xs text-secondary-text">
-            <p className="font-semibold text-main-text mb-1">Counsellor Portal</p>
-            <p>Manage your sessions and student appointments from this dashboard.</p>
-          </div>
+
+        <div className="p-3.5 border-t border-white/10 flex-shrink-0 space-y-2.5">
+          {!collapsed && (
+            <div className="bg-white/8 border border-white/10 rounded-xl p-3 text-xs text-lavender/75">
+              <p className="font-ui font-semibold text-white mb-0.5">Counsellor Care Hub</p>
+              <p className="text-[11px] leading-relaxed">Manage sessions, schedules, and student chats.</p>
+            </div>
+          )}
+          <button
+            onClick={handleLogout}
+            title={collapsed ? 'Log Out' : undefined}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-ui font-medium text-lavender/80 hover:text-white hover:bg-white/10 transition-colors ${
+              collapsed ? 'lg:justify-center lg:px-2.5' : ''
+            }`}
+          >
+            <LogOut size={17} className="flex-shrink-0" />
+            {!collapsed && <span>Log Out</span>}
+          </button>
         </div>
       </aside>
     </>

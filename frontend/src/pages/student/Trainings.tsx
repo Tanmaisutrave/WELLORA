@@ -11,7 +11,11 @@ import { trainingService } from '../../services/trainingService';
 import { getApiErrorMessage } from '../../services/apiClient';
 import type { Training, StudentTrainingProgress } from '../../types';
 
-const levelColor = { beginner: 'bg-success/10 text-success', intermediate: 'bg-warning/10 text-warning', advanced: 'bg-error/10 text-error' };
+const levelColor = {
+  beginner: 'bg-success/10 text-success',
+  intermediate: 'bg-marigold-100 text-marigold-800',
+  advanced: 'bg-error/10 text-error',
+};
 
 export const Trainings: React.FC = () => {
   const [tab, setTab] = useState<'all' | 'enrolled' | 'completed'>('all');
@@ -27,11 +31,11 @@ export const Trainings: React.FC = () => {
   const trainings: Training[] = trainingData?.items ?? [];
 
   const getProgress = (id: string) => progressData.find(p => p.trainingId === id);
-  const isEnrolled  = (id: string) => !!getProgress(id);
+  const isEnrolled = (id: string) => !!getProgress(id);
 
   const filtered = trainings.filter(t => {
     const prog = getProgress(t.id);
-    if (tab === 'enrolled')   return isEnrolled(t.id) && prog?.status !== 'completed';
+    if (tab === 'enrolled') return isEnrolled(t.id) && prog?.status !== 'completed';
     if (tab === 'completed') return prog?.status === 'completed';
     return true;
   });
@@ -41,7 +45,8 @@ export const Trainings: React.FC = () => {
     try {
       await trainingService.enrol(id);
       toast.success('Enrolled!', `You are now enrolled in "${title}".`);
-      refetchT(); refetchP();
+      refetchT();
+      refetchP();
     } catch (err: unknown) {
       toast.error('Enrolment failed', getApiErrorMessage(err, 'Please try again.'));
     } finally {
@@ -67,44 +72,53 @@ export const Trainings: React.FC = () => {
     }
   };
 
-  if (loadingT || loadingP) return (
-    <div>
-      <div className="page-header"><h1 className="page-title">Specialised Trainings</h1></div>
-      <LoadingSkeleton rows={4} />
-    </div>
-  );
-  if (errT) return (
-    <div>
-      <div className="page-header"><h1 className="page-title">Specialised Trainings</h1></div>
-      <ApiErrorState error={errT} onRetry={refetchT} />
-    </div>
-  );
+  if (loadingT || loadingP) {
+    return (
+      <div>
+        <div className="page-header"><h1 className="page-title">Specialised Trainings</h1></div>
+        <LoadingSkeleton rows={4} />
+      </div>
+    );
+  }
+  if (errT) {
+    return (
+      <div>
+        <div className="page-header"><h1 className="page-title">Specialised Trainings</h1></div>
+        <ApiErrorState error={errT} onRetry={refetchT} />
+      </div>
+    );
+  }
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="space-y-6">
+      <div className="page-header mb-0">
         <h1 className="page-title">Specialised Trainings</h1>
-        <p className="page-subtitle">Structured programmes with certificates on completion</p>
+        <p className="page-subtitle">Structured skill programmes with certificates on completion</p>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Available Programmes', value: trainings.length },
-          { label: 'Enrolled',    value: progressData.length,                                              color: 'text-primary' },
-          { label: 'In Progress', value: progressData.filter(p => p.status === 'in-progress').length,     color: 'text-warning' },
-          { label: 'Completed',   value: progressData.filter(p => p.status === 'completed').length,       color: 'text-success' },
+          { label: 'Available Programmes', value: trainings.length, color: 'text-aubergine' },
+          { label: 'Enrolled', value: progressData.length, color: 'text-aubergine' },
+          { label: 'In Progress', value: progressData.filter(p => p.status === 'in-progress').length, color: 'text-marigold-700' },
+          { label: 'Completed', value: progressData.filter(p => p.status === 'completed').length, color: 'text-success' },
         ].map(s => (
-          <div key={s.label} className="card p-4 text-center">
-            <p className={`text-2xl font-heading font-bold ${s.color ?? 'text-primary'}`}>{s.value}</p>
-            <p className="text-xs text-secondary-text mt-1">{s.label}</p>
+          <div key={s.label} className="card p-5 bg-white text-center">
+            <p className={`text-2xl sm:text-3xl font-ui font-extrabold ${s.color}`}>{s.value}</p>
+            <p className="text-xs font-ui text-secondary-text mt-1">{s.label}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex gap-1 p-1 bg-white border border-border rounded-lg w-fit mb-5">
-        {(['all','enrolled','completed'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-1.5 text-sm font-medium rounded-md capitalize transition-colors ${tab === t ? 'bg-primary text-white' : 'text-secondary-text hover:bg-ivory'}`}>
+      <div className="flex gap-1 p-1 bg-white border border-ice-silver rounded-xl w-fit">
+        {(['all', 'enrolled', 'completed'] as const).map(t => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`px-4 py-1.5 text-xs font-ui font-semibold rounded-lg capitalize transition-all ${
+              tab === t ? 'bg-aubergine text-white shadow-sm' : 'text-secondary-text hover:text-aubergine'
+            }`}
+          >
             {t}
           </button>
         ))}
@@ -117,42 +131,51 @@ export const Trainings: React.FC = () => {
           const pct = progress ? Math.round((progress.completedModules / progress.totalModules) * 100) : 0;
 
           return (
-            <div key={training.id} className="card p-5">
-              <div className="flex flex-col lg:flex-row gap-5">
+            <div key={training.id} className="card-hover p-6 bg-white">
+              <div className="flex flex-col lg:flex-row lg:items-center gap-6">
                 <div className="flex-1">
-                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <div className="flex flex-wrap items-center gap-2 mb-2.5">
                     <StatusBadge status={training.status} />
-                    <span className={`text-xs px-2 py-0.5 rounded font-medium capitalize ${levelColor[training.level]}`}>{training.level}</span>
+                    <span className={`text-[11px] font-ui px-2.5 py-0.5 rounded-full font-semibold capitalize ${levelColor[training.level]}`}>
+                      {training.level}
+                    </span>
                     {progress?.certificateId && (
-                      <span className="badge bg-warning/10 text-warning">Certificate Earned</span>
+                      <span className="badge bg-marigold-100 text-marigold-800">Certificate Earned</span>
                     )}
                   </div>
-                  <h4 className="font-heading font-semibold text-main-text mb-1">{training.title}</h4>
-                  <p className="text-sm text-secondary-text mb-3">{training.description}</p>
-                  <div className="flex flex-wrap gap-4 text-xs text-secondary-text mb-3">
-                    <span className="flex items-center gap-1.5"><BookOpen size={12} />{training.modules} modules</span>
-                    <span className="flex items-center gap-1.5"><Clock size={12} />{training.duration} hrs total</span>
-                    <span className="flex items-center gap-1.5"><Users size={12} />{training.enrolledCount}/{training.capacity} enrolled</span>
-                    <span>Instructor: <span className="font-medium text-main-text">{training.instructor}</span></span>
+                  <h2 className="text-lg font-heading font-bold text-aubergine mb-1.5">{training.title}</h2>
+                  <p className="text-sm text-secondary-text mb-4 leading-relaxed">{training.description}</p>
+                  <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-ui text-secondary-text">
+                    <span className="flex items-center gap-1.5"><BookOpen size={13} className="text-mocha" /> {training.modules} modules</span>
+                    <span className="flex items-center gap-1.5"><Clock size={13} className="text-mocha" /> {training.duration} hrs total</span>
+                    <span className="flex items-center gap-1.5"><Users size={13} className="text-mocha" /> {training.enrolledCount}/{training.capacity} enrolled</span>
+                    <span>Instructor: <span className="font-semibold text-aubergine">{training.instructor}</span></span>
                   </div>
-                  <div className="text-xs text-secondary-text">
+                  <p className="text-xs font-ui text-secondary-text mt-2">
                     {format(parseISO(training.startDate), 'MMM d')} – {format(parseISO(training.endDate), 'MMM d, yyyy')}
-                  </div>
+                  </p>
                 </div>
 
-                <div className="lg:w-56 flex-shrink-0">
+                <div className="lg:w-60 flex-shrink-0 p-4 rounded-2xl bg-lavender-light/50 border border-lavender">
                   {enrolled && progress ? (
                     <div>
-                      <ProgressBar value={pct} size="md" color={pct === 100 ? 'success' : 'primary'}
-                        showLabel label={`${progress.completedModules}/${progress.totalModules} modules`} />
+                      <ProgressBar
+                        value={pct}
+                        size="md"
+                        color={pct === 100 ? 'success' : 'primary'}
+                        showLabel
+                        label={`${progress.completedModules}/${progress.totalModules} modules`}
+                      />
                       {progress.certificateId ? (
-                        <button className="btn-sm btn-secondary w-full mt-3"
-                          onClick={() => toast.info('Certificate', `Certificate ID: ${progress.certificateId}`)}>
-                          <Download size={14} />Download Certificate
+                        <button
+                          className="btn-sm btn-secondary w-full mt-3.5 rounded-xl"
+                          onClick={() => toast.info('Certificate', `Certificate ID: ${progress.certificateId}`)}
+                        >
+                          <Download size={14} /> Download Certificate
                         </button>
                       ) : (
                         <button
-                          className="btn-sm btn-primary w-full mt-3"
+                          className="btn-sm btn-marigold w-full mt-3.5 rounded-xl"
                           onClick={() => handleAdvanceModule(training, progress)}
                           disabled={progressPending === training.id}
                         >
@@ -162,9 +185,11 @@ export const Trainings: React.FC = () => {
                       )}
                     </div>
                   ) : (
-                    <button className="btn-primary btn-sm w-full"
+                    <button
+                      className="btn-primary btn-sm w-full rounded-xl"
                       onClick={() => handleEnroll(training.id, training.title)}
-                      disabled={enrollPending === training.id || training.enrolledCount >= training.capacity}>
+                      disabled={enrollPending === training.id || training.enrolledCount >= training.capacity}
+                    >
                       <Award size={14} />
                       {enrollPending === training.id ? 'Enrolling…' : training.enrolledCount >= training.capacity ? 'Full' : 'Enrol Now'}
                     </button>

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Phone, Mail, MapPin, AlertTriangle, CheckCircle, Clock, ShieldAlert } from 'lucide-react';
+import { Phone, Mail, MapPin, AlertTriangle, CheckCircle2, Clock, ShieldAlert, Send, Sparkles } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { FormInput, FormSelect, FormTextarea } from '../../components/forms/FormInput';
 import { toast } from '../../store/toastStore';
 import { useApi } from '../../hooks/useApi';
@@ -10,6 +11,9 @@ import { counsellorService } from '../../services/counsellorService';
 import { contactService } from '../../services/contactService';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ApiErrorState } from '../../components/common/ApiErrorState';
+import { TiltCard } from '../../components/common/TiltCard';
+import { SpotlightSection } from '../../components/common/MouseSpotlight';
+import { AbstractVisual3D } from '../../components/common/AbstractVisual3D';
 import type { CampusLocation } from '../../types';
 
 const schema = z.object({
@@ -82,76 +86,163 @@ export const Contact: React.FC = () => {
 
   return (
     <div className="bg-ivory">
-      {/* Hero */}
-      <section className="bg-primary py-20 px-6">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-heading font-bold text-white mb-5">Contact & Support</h1>
-          <p className="text-lg text-white/70 max-w-2xl mx-auto">
-            Get in touch with the WELLORA team, or find the right support for your situation.
-          </p>
-        </div>
-      </section>
-
-      {/* Emergency Banner */}
-      <section className="bg-error/10 border-b border-error/20 py-5 px-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-start gap-4">
-            <AlertTriangle size={22} className="text-error flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-main-text">If you are in immediate danger or crisis</p>
-              <p className="text-sm text-secondary-text mt-1">
-                Please call your local emergency services immediately (999 / 911). This is a demonstration platform.{' '}
-                <strong>It does not provide real emergency response.</strong>
-              </p>
-              <div className="flex flex-wrap gap-4 mt-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-error">
-                  <Phone size={15} />
-                  Demo Crisis Line: +1 (555) 911-HELP
-                </div>
-                <div className="flex items-center gap-2 text-sm text-secondary-text">
-                  <Clock size={15} />
-                  Available 24×7 (demo only)
-                </div>
-              </div>
-            </div>
+      {/* Interactive Editorial Header with 3D Constellation Visual */}
+      <SpotlightSection
+        tone="lavender"
+        showGridReveal
+        className="overflow-hidden bg-gradient-to-b from-lavender-light via-ivory to-ivory pt-16 pb-12 px-6 border-b border-ice-silver/70"
+      >
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-8 items-center">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45 }}
+            className="lg:col-span-7"
+          >
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-ice-silver text-aubergine text-xs font-ui font-semibold mb-4 shadow-sm">
+              <Sparkles size={13} className="text-marigold-600" />
+              Support &amp; Enquiries
+            </span>
+            <h1 className="text-4xl md:text-5xl font-heading font-bold text-aubergine">
+              Get in <span className="font-editorial italic font-semibold text-aubergine-600">Touch</span>
+            </h1>
+            <p className="mt-3 text-base sm:text-lg text-secondary-text max-w-2xl leading-relaxed">
+              Have a question, suggestion, or need guidance on campus support? Reach out to the WELLORA team anytime.
+            </p>
+          </motion.div>
+          <div className="lg:col-span-5">
+            <AbstractVisual3D variant="constellation" />
           </div>
         </div>
+      </SpotlightSection>
+
+      {/* Emergency Notice */}
+      <section className="bg-error/8 border-b border-error/20 py-4 px-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3">
+            <AlertTriangle size={20} className="text-error flex-shrink-0 mt-0.5 sm:mt-0" />
+            <p className="text-xs sm:text-sm text-main-text">
+              <strong>In an immediate crisis?</strong> Please call local emergency services (999 / 911). This platform does not provide emergency clinical response.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-ui font-bold text-error flex-shrink-0">
+            <Phone size={14} /> Demo Crisis Line: +1 (555) 911-HELP
+          </span>
+        </div>
       </section>
 
-      <section className="py-20 px-6">
-        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-12">
-          {/* Contact Form */}
-          <div>
-            <h2 className="text-2xl font-heading font-bold text-main-text mb-2">Send a Message</h2>
-            <p className="text-secondary-text mb-6">
-              Have a question about WELLORA or our services? Use this form and we'll respond within 1–2 working days.
-            </p>
+      {/* Main Contact Split */}
+      <section className="section">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-10 items-start">
+          {/* Left: Direct Contacts & Campus Locations */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="grid gap-4">
+              {[
+                { icon: Mail, label: 'Email', value: 'support@wellora.edu', sub: 'Response within 1–2 working days' },
+                { icon: Phone, label: 'Wellbeing Line', value: '+1 (555) 100-5000', sub: 'Main student support desk' },
+                { icon: Clock, label: 'Support Hours', value: 'Mon – Sat, 9:00 AM – 6:00 PM', sub: '24×7 digital self-help & live portal' },
+              ].map((item, idx) => (
+                <motion.div
+                  key={item.label}
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.35, delay: idx * 0.05 }}
+                >
+                  <TiltCard className="card p-5 flex items-start gap-4 bg-white">
+                    <div className="w-11 h-11 rounded-xl bg-lavender text-aubergine flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-105">
+                      <item.icon size={19} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-ui font-semibold uppercase tracking-wider text-secondary-text">
+                        {item.label}
+                      </p>
+                      <p className="text-sm font-ui font-bold text-aubergine mt-0.5">{item.value}</p>
+                      <p className="text-xs text-secondary-text mt-0.5">{item.sub}</p>
+                    </div>
+                  </TiltCard>
+                </motion.div>
+              ))}
+            </div>
 
+            <div>
+              <h2 className="text-xl font-heading font-bold text-aubergine mb-4">
+                Campus Counselling Locations
+              </h2>
+              {loadingLocs ? (
+                <LoadingSkeleton rows={2} />
+              ) : errLocs ? (
+                <ApiErrorState error={errLocs} onRetry={refetchLocs} />
+              ) : locations.length === 0 ? (
+                <div className="card-lavender p-5 text-xs text-secondary-text">
+                  No campus locations listed at the moment.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {locations.map(loc => (
+                    <TiltCard key={loc.id} maxTilt={4} className="card p-5 bg-white">
+                      <div className="flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-marigold-100 text-marigold-800 flex items-center justify-center flex-shrink-0">
+                          <MapPin size={16} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-ui font-bold text-aubergine">{loc.name}</p>
+                          <p className="text-xs text-secondary-text mt-0.5">
+                            {loc.building}, {loc.floor}, {loc.room}
+                          </p>
+                          <p className="text-xs text-secondary-text mt-1">{loc.hours}</p>
+                          <p className="text-xs font-ui font-medium text-mocha mt-1">{loc.phone}</p>
+                        </div>
+                      </div>
+                    </TiltCard>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Contact Form */}
+          <div className="lg:col-span-7">
             {submittedRef !== null ? (
-              <div className="card p-8 text-center">
-                <CheckCircle size={40} className="text-success mx-auto mb-4" />
-                <h3 className="font-heading font-bold text-main-text mb-2">Message Received</h3>
-                <p className="text-sm text-secondary-text">
-                  Thank you for getting in touch (Reference #{submittedRef}). A member of our team will respond within 1–2 working days.
+              <div className="card p-10 text-center bg-white shadow-3d">
+                <div className="w-16 h-16 rounded-2xl bg-success/10 text-success flex items-center justify-center mx-auto mb-5">
+                  <CheckCircle2 size={34} />
+                </div>
+                <h2 className="text-2xl font-heading font-bold text-aubergine mb-2">
+                  Message Received
+                </h2>
+                <p className="text-sm text-secondary-text max-w-md mx-auto leading-relaxed">
+                  Thank you for getting in touch (Reference <strong className="text-aubergine">#{submittedRef}</strong>). A team member will respond within 1–2 working days.
                 </p>
                 <button
                   onClick={() => { setSubmittedRef(null); setSubmitError(null); }}
-                  className="btn-secondary mt-6"
+                  className="btn-secondary mt-7 rounded-full"
                 >
                   Send Another Message
                 </button>
               </div>
             ) : (
-              <form noValidate onSubmit={handleSubmit(onSubmit)} className="card p-6 space-y-4">
-                <div className="bg-warning/5 border border-warning/20 rounded-lg p-3 flex items-start gap-2.5">
-                  <ShieldAlert size={16} className="text-warning flex-shrink-0 mt-0.5" />
+              <form
+                noValidate
+                onSubmit={handleSubmit(onSubmit)}
+                className="card p-7 sm:p-9 bg-white space-y-5 shadow-3d border-ice-silver"
+              >
+                <div>
+                  <h2 className="text-2xl font-heading font-bold text-aubergine">Send us a Message</h2>
+                  <p className="text-sm text-secondary-text mt-1">
+                    Complete the form below and our campus wellbeing coordinators will reply promptly.
+                  </p>
+                </div>
+
+                <div className="bg-marigold-50 border border-marigold-200 rounded-xl p-3.5 flex items-start gap-2.5">
+                  <ShieldAlert size={16} className="text-marigold-700 flex-shrink-0 mt-0.5" />
                   <p className="text-xs text-secondary-text leading-relaxed">
-                    Please <strong>do not</strong> include emergency crisis requests or confidential medical/clinical information in this general enquiry form.
+                    Please <strong className="text-aubergine">do not</strong> include emergency requests or confidential clinical details in this general enquiry form.
                   </p>
                 </div>
 
                 {submitError && (
-                  <div className="bg-error/10 border border-error/25 rounded-lg p-3 text-xs text-error font-medium">
+                  <div className="bg-error/10 border border-error/25 rounded-xl p-3.5 text-xs text-error font-medium">
                     {submitError}
                   </div>
                 )}
@@ -207,62 +298,12 @@ export const Contact: React.FC = () => {
                   hint="Minimum 20 characters, maximum 2,000 characters."
                   required
                 />
-                <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-                  {isSubmitting ? 'Sending...' : 'Send Message'}
+                <button type="submit" disabled={isSubmitting} className="btn-marigold btn-lg w-full rounded-xl">
+                  <Send size={16} />
+                  {isSubmitting ? 'Sending Message...' : 'Send Message'}
                 </button>
               </form>
             )}
-          </div>
-
-          {/* Contact Info */}
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-2xl font-heading font-bold text-main-text mb-6">University Support Contacts</h2>
-              <div className="space-y-4">
-                {[
-                  { icon: Phone, label: 'Main Wellbeing Line', value: '+1 (555) 100-5000', sub: 'Mon–Fri, 8:30 AM – 6:00 PM' },
-                  { icon: Mail, label: 'Email Support', value: 'wellbeing@university.edu', sub: 'Response within 1–2 working days' },
-                  { icon: Phone, label: 'Demo Crisis Line', value: '+1 (555) 911-HELP', sub: '24×7 — Demo only, not a real service' },
-                ].map(item => (
-                  <div key={item.label} className="card p-4 flex gap-4">
-                    <div className="w-10 h-10 bg-mint rounded-lg flex items-center justify-center flex-shrink-0">
-                      <item.icon size={18} className="text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-main-text">{item.label}</p>
-                      <p className="text-sm text-primary font-medium">{item.value}</p>
-                      <p className="text-xs text-secondary-text mt-0.5">{item.sub}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Campus Locations */}
-            <div>
-              <h3 className="font-heading font-semibold text-main-text mb-4">Campus Counselling Locations</h3>
-              {loadingLocs ? (
-                <LoadingSkeleton rows={2} />
-              ) : errLocs ? (
-                <ApiErrorState error={errLocs} onRetry={refetchLocs} />
-              ) : (
-                <div className="space-y-3">
-                  {locations.map(loc => (
-                    <div key={loc.id} className="card p-4">
-                      <div className="flex items-start gap-3">
-                        <MapPin size={16} className="text-teal flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-semibold text-main-text">{loc.name}</p>
-                          <p className="text-xs text-secondary-text">{loc.building}, {loc.floor}, {loc.room}</p>
-                          <p className="text-xs text-secondary-text mt-1">{loc.hours}</p>
-                          <p className="text-xs text-primary mt-1">{loc.phone}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </section>

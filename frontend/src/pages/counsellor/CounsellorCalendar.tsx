@@ -31,7 +31,7 @@ const PERIOD_TITLE: Record<AvailabilityPeriod, string> = {
 export const CounsellorCalendar: React.FC = () => {
   const { user } = useAuthStore();
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [selectedDay, setSelectedDay]   = useState<Date | null>(new Date());
+  const [selectedDay, setSelectedDay] = useState<Date | null>(new Date());
   const [availability, setAvailability] = useState<CounsellorWeeklyAvailability | null>(null);
   const [togglingPeriod, setTogglingPeriod] = useState<string | null>(null);
 
@@ -57,13 +57,16 @@ export const CounsellorCalendar: React.FC = () => {
   }, [availData]);
 
   const monthStart = startOfMonth(currentMonth);
-  const monthEnd   = endOfMonth(currentMonth);
-  const startDate  = startOfWeek(monthStart, { weekStartsOn: 1 });
-  const endDate    = endOfWeek(monthEnd, { weekStartsOn: 1 });
+  const monthEnd = endOfMonth(currentMonth);
+  const startDate = startOfWeek(monthStart, { weekStartsOn: 1 });
+  const endDate = endOfWeek(monthEnd, { weekStartsOn: 1 });
 
   const days: Date[] = [];
   let d = startDate;
-  while (d <= endDate) { days.push(d); d = addDays(d, 1); }
+  while (d <= endDate) {
+    days.push(d);
+    d = addDays(d, 1);
+  }
 
   const getAptsForDay = (day: Date) =>
     appointments.filter(a => isSameDay(parseISO(a.date as string), day));
@@ -97,68 +100,106 @@ export const CounsellorCalendar: React.FC = () => {
   };
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="space-y-6">
+      <div className="page-header mb-0">
         <h1 className="page-title">Appointment Calendar</h1>
-        <p className="page-subtitle">View your appointments and configure weekly availability</p>
+        <p className="page-subtitle">View scheduled sessions and configure your weekly availability</p>
       </div>
 
-      {isLoading || loadingAvail ? <LoadingSkeleton rows={6} /> : error || availError ? (
+      {isLoading || loadingAvail ? (
+        <LoadingSkeleton rows={6} />
+      ) : error || availError ? (
         <ApiErrorState error={error ?? availError ?? 'Failed to load'} onRetry={() => { refetch(); refetchAvail(); }} />
       ) : (
         <>
           <div className="grid lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 card p-5">
+            <div className="lg:col-span-2 card p-6 bg-white">
               <div className="flex items-center justify-between mb-5">
-                <h3 className="font-heading font-semibold text-main-text">{format(currentMonth, 'MMMM yyyy')}</h3>
+                <h2 className="text-lg font-heading font-bold text-aubergine">
+                  {format(currentMonth, 'MMMM yyyy')}
+                </h2>
                 <div className="flex gap-2">
-                  <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-                    className="p-1.5 rounded-md border border-border hover:bg-mint text-secondary-text transition-colors">
+                  <button
+                    onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+                    className="p-2 rounded-xl border border-ice-silver hover:bg-lavender text-aubergine transition-colors"
+                    aria-label="Previous month"
+                  >
                     <ChevronLeft size={16} />
                   </button>
-                  <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-                    className="p-1.5 rounded-md border border-border hover:bg-mint text-secondary-text transition-colors">
+                  <button
+                    onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+                    className="p-2 rounded-xl border border-ice-silver hover:bg-lavender text-aubergine transition-colors"
+                    aria-label="Next month"
+                  >
                     <ChevronRight size={16} />
                   </button>
                 </div>
               </div>
+
               <div className="grid grid-cols-7 mb-2">
-                {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => (
-                  <div key={d} className="text-center text-xs font-semibold text-secondary-text py-1">{d}</div>
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(dayName => (
+                  <div key={dayName} className="text-center text-[11px] font-ui font-bold uppercase tracking-wider text-secondary-text py-1.5">
+                    {dayName}
+                  </div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 gap-1">
+
+              <div className="grid grid-cols-7 gap-1.5">
                 {days.map(day => {
-                  const apts       = getAptsForDay(day);
-                  const isToday    = isSameDay(day, new Date());
+                  const apts = getAptsForDay(day);
+                  const isToday = isSameDay(day, new Date());
                   const isSelected = selectedDay && isSameDay(day, selectedDay);
-                  const isCurMon   = isSameMonth(day, currentMonth);
-                  const isBlocked  = unavailableSet.has(format(day, 'yyyy-MM-dd'));
+                  const isCurMon = isSameMonth(day, currentMonth);
+                  const isBlocked = unavailableSet.has(format(day, 'yyyy-MM-dd'));
                   return (
-                    <div key={day.toISOString()} onClick={() => setSelectedDay(day)}
-                      className={`min-h-[64px] p-1 rounded-lg cursor-pointer transition-colors ${
-                        isSelected ? 'bg-primary text-white' : isBlocked ? 'bg-error/5 border border-error/20' : isToday ? 'bg-mint border border-primary/30' : 'hover:bg-ivory'
-                      } ${!isCurMon ? 'opacity-30' : ''}`}>
-                      <span className={`text-xs font-medium block text-center mb-1 ${isSelected ? 'text-white' : isToday ? 'text-primary' : 'text-main-text'}`}>
+                    <div
+                      key={day.toISOString()}
+                      onClick={() => setSelectedDay(day)}
+                      className={`min-h-[72px] p-1.5 rounded-xl cursor-pointer transition-all border ${
+                        isSelected
+                          ? 'bg-aubergine text-white border-aubergine shadow-sm'
+                          : isBlocked
+                          ? 'bg-error/5 border-error/25'
+                          : isToday
+                          ? 'bg-lavender-light border-aubergine/35'
+                          : 'bg-ivory/40 border-transparent hover:border-ice-silver hover:bg-lavender-light/40'
+                      } ${!isCurMon ? 'opacity-35' : ''}`}
+                    >
+                      <span
+                        className={`text-xs font-ui font-bold block text-center mb-1 ${
+                          isSelected ? 'text-marigold' : isToday ? 'text-aubergine' : 'text-main-text'
+                        }`}
+                      >
                         {format(day, 'd')}
                       </span>
                       <div className="space-y-0.5">
                         {isBlocked && (
-                          <div className={`text-[9px] px-1 py-0.5 rounded text-center font-medium ${isSelected ? 'bg-white/20 text-white' : 'bg-error/10 text-error'}`}>
+                          <div
+                            className={`text-[9px] font-ui px-1 py-0.5 rounded text-center font-semibold ${
+                              isSelected ? 'bg-white/15 text-white' : 'bg-error/10 text-error'
+                            }`}
+                          >
                             Off
                           </div>
                         )}
                         {apts.slice(0, 2).map(apt => (
-                          <div key={apt.id as string} className={`text-[9px] px-1 py-0.5 rounded truncate font-medium ${
-                            isSelected ? 'bg-white/20 text-white' :
-                            apt.status === 'confirmed' ? 'bg-primary/10 text-primary' :
-                            apt.status === 'pending'   ? 'bg-warning/15 text-warning' : 'bg-success/10 text-success'
-                          }`}>
+                          <div
+                            key={apt.id as string}
+                            className={`text-[9px] font-ui px-1.5 py-0.5 rounded truncate font-semibold ${
+                              isSelected
+                                ? 'bg-white/15 text-white'
+                                : apt.status === 'confirmed'
+                                ? 'bg-lavender text-aubergine'
+                                : apt.status === 'pending'
+                                ? 'bg-marigold-100 text-marigold-800'
+                                : 'bg-success/10 text-success'
+                            }`}
+                          >
                             {apt.time as string} {(apt.student_name as string).split(' ')[0]}
                           </div>
                         ))}
                         {apts.length > 2 && (
-                          <div className={`text-[9px] text-center ${isSelected ? 'text-white/70' : 'text-secondary-text'}`}>
+                          <div className={`text-[9px] font-ui text-center ${isSelected ? 'text-lavender' : 'text-secondary-text'}`}>
                             +{apts.length - 2}
                           </div>
                         )}
@@ -169,44 +210,54 @@ export const CounsellorCalendar: React.FC = () => {
               </div>
             </div>
 
-            <div className="card p-5">
-              <h3 className="font-heading font-semibold text-main-text mb-1">
-                {selectedDay ? format(selectedDay, 'EEEE, MMMM d') : 'Select a day'}
-              </h3>
-              <p className="text-xs text-secondary-text mb-4">
-                {selectedApts.length} appointment{selectedApts.length !== 1 ? 's' : ''} scheduled
-                {isSelectedUnavailable ? ' · Day marked unavailable' : ''}
-              </p>
-              {selectedApts.length === 0 ? (
-                <div className="text-center py-8 text-secondary-text">
-                  <p className="text-sm">No appointments</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {[...selectedApts].sort((a, b) => (a.time as string).localeCompare(b.time as string)).map(apt => (
-                    <div key={apt.id as string} className="p-3 rounded-lg border border-border bg-ivory">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm font-semibold text-main-text">{apt.time as string}</span>
-                        <StatusBadge status={apt.status as string} size="sm" />
-                      </div>
-                      <p className="text-xs font-medium text-main-text">{apt.student_name as string}</p>
-                      <div className="flex items-center gap-1.5 text-xs text-secondary-text mt-1">
-                        {typeIcon[apt.type as string]}
-                        <span className="capitalize">{(apt.type as string).replace('-', ' ')} · {apt.duration as number} min</span>
-                      </div>
-                      {Boolean(apt.location) && <p className="text-xs text-secondary-text mt-0.5">{String(apt.location)}</p>}
-                    </div>
-                  ))}
-                </div>
-              )}
+            {/* Selected Day Details */}
+            <div className="card p-6 bg-white flex flex-col justify-between">
+              <div>
+                <h2 className="text-lg font-heading font-bold text-aubergine mb-1">
+                  {selectedDay ? format(selectedDay, 'EEEE, MMMM d') : 'Select a day'}
+                </h2>
+                <p className="text-xs font-ui text-secondary-text mb-4">
+                  {selectedApts.length} appointment{selectedApts.length !== 1 ? 's' : ''} scheduled
+                  {isSelectedUnavailable ? ' · Day marked unavailable' : ''}
+                </p>
+
+                {selectedApts.length === 0 ? (
+                  <div className="text-center py-8 rounded-2xl bg-lavender-light/40 border border-lavender text-secondary-text">
+                    <p className="text-xs font-ui">No appointments on this day</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {[...selectedApts]
+                      .sort((a, b) => (a.time as string).localeCompare(b.time as string))
+                      .map(apt => (
+                        <div key={apt.id as string} className="p-3.5 rounded-xl border border-ice-silver bg-ivory/70">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-sm font-ui font-bold text-aubergine">{apt.time as string}</span>
+                            <StatusBadge status={apt.status as string} size="sm" />
+                          </div>
+                          <p className="text-xs font-ui font-semibold text-main-text">{apt.student_name as string}</p>
+                          <div className="flex items-center gap-1.5 text-xs text-secondary-text mt-1">
+                            {typeIcon[apt.type as string]}
+                            <span className="capitalize">
+                              {(apt.type as string).replace('-', ' ')} · {apt.duration as number} min
+                            </span>
+                          </div>
+                          {Boolean(apt.location) && (
+                            <p className="text-[11px] text-mocha mt-0.5">{String(apt.location)}</p>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
 
               {selectedDayRule && (
-                <div className="mt-5 pt-5 border-t border-border">
+                <div className="mt-6 pt-5 border-t border-ice-silver">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs font-semibold text-main-text">
+                    <p className="text-xs font-ui font-bold text-aubergine">
                       {selectedDayRule.day_name} Quick Availability
                     </p>
-                    <span className="text-[11px] text-secondary-text">{availability?.timezone}</span>
+                    <span className="text-[11px] font-ui text-secondary-text">{availability?.timezone}</span>
                   </div>
                   {!selectedDayRule.is_active ? (
                     <p className="text-xs text-secondary-text">
@@ -216,7 +267,7 @@ export const CounsellorCalendar: React.FC = () => {
                     <div className="space-y-2.5">
                       {selectedDayRule.periods.map(slot => (
                         <label key={slot.period} className="flex items-center justify-between cursor-pointer">
-                          <span className="text-xs text-secondary-text">
+                          <span className="text-xs font-ui text-secondary-text">
                             {PERIOD_TITLE[slot.period]} ({slot.start_time}–{slot.end_time})
                           </span>
                           <div className="relative">
@@ -228,7 +279,7 @@ export const CounsellorCalendar: React.FC = () => {
                               disabled={togglingPeriod === slot.period}
                               onChange={e => handleQuickToggle(slot.period, e.target.checked)}
                             />
-                            <div className="w-8 h-4 bg-border rounded-full peer-checked:bg-primary transition-colors" />
+                            <div className="w-8 h-4 bg-ice-silver rounded-full peer-checked:bg-aubergine transition-colors" />
                             <div className="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-transform peer-checked:translate-x-4" />
                           </div>
                         </label>

@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Calendar, Video, MessageSquare, Users, CalendarDays, List } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -16,9 +17,9 @@ import { getApiErrorMessage } from '../../services/apiClient';
 import type { Appointment } from '../../types';
 
 const typeIcon = {
-  'face-to-face': <Users size={15} />,
-  chat: <MessageSquare size={15} />,
-  live: <Video size={15} />,
+  'face-to-face': <Users size={18} />,
+  chat: <MessageSquare size={18} />,
+  live: <Video size={18} />,
 };
 
 export const Appointments: React.FC = () => {
@@ -44,7 +45,7 @@ export const Appointments: React.FC = () => {
   const filtered = appointments.filter(a => {
     const matchSearch = !search || a.counsellorName.toLowerCase().includes(search.toLowerCase());
     if (tab === 'upcoming') return matchSearch && (a.status === 'confirmed' || a.status === 'pending' || a.status === 'rescheduled');
-    if (tab === 'past')     return matchSearch && (a.status === 'completed' || a.status === 'cancelled');
+    if (tab === 'past') return matchSearch && (a.status === 'completed' || a.status === 'cancelled');
     return matchSearch;
   });
 
@@ -110,73 +111,106 @@ export const Appointments: React.FC = () => {
     }
   };
 
-  if (isLoading) return (
-    <div>
-      <div className="page-header"><h1 className="page-title">My Appointments</h1></div>
-      <LoadingSkeleton rows={4} />
-    </div>
-  );
+  if (isLoading) {
+    return (
+      <div>
+        <div className="page-header"><h1 className="page-title">My Appointments</h1></div>
+        <LoadingSkeleton rows={4} />
+      </div>
+    );
+  }
 
-  if (error) return (
-    <div>
-      <div className="page-header"><h1 className="page-title">My Appointments</h1></div>
-      <ApiErrorState error={error} onRetry={refetch} />
-    </div>
-  );
+  if (error) {
+    return (
+      <div>
+        <div className="page-header"><h1 className="page-title">My Appointments</h1></div>
+        <ApiErrorState error={error} onRetry={refetch} />
+      </div>
+    );
+  }
 
   return (
-    <div>
-      <div className="page-header">
-        <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="page-header mb-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="page-title">My Appointments</h1>
-            <p className="page-subtitle">Manage your upcoming and past counselling appointments</p>
+            <p className="page-subtitle">Manage your upcoming and past counselling sessions</p>
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => setView('list')}
-              className={`p-2 rounded-md border transition-colors ${view === 'list' ? 'bg-primary text-white border-primary' : 'border-border text-secondary-text hover:bg-mint'}`}>
-              <List size={16} />
-            </button>
-            <button onClick={() => setView('calendar')}
-              className={`p-2 rounded-md border transition-colors ${view === 'calendar' ? 'bg-primary text-white border-primary' : 'border-border text-secondary-text hover:bg-mint'}`}>
-              <CalendarDays size={16} />
-            </button>
+          <div className="flex items-center gap-2">
+            <div className="flex gap-1 p-1 bg-white rounded-xl border border-ice-silver">
+              <button
+                onClick={() => setView('list')}
+                className={`p-2 rounded-lg transition-colors ${
+                  view === 'list' ? 'bg-aubergine text-white' : 'text-secondary-text hover:text-aubergine'
+                }`}
+                aria-label="List view"
+              >
+                <List size={16} />
+              </button>
+              <button
+                onClick={() => setView('calendar')}
+                className={`p-2 rounded-lg transition-colors ${
+                  view === 'calendar' ? 'bg-aubergine text-white' : 'text-secondary-text hover:text-aubergine'
+                }`}
+                aria-label="Calendar view"
+              >
+                <CalendarDays size={16} />
+              </button>
+            </div>
+            <Link to="/student/face-to-face" className="btn-marigold btn-sm rounded-full">
+              Book Session
+            </Link>
           </div>
         </div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total',     value: appointments.length,                                                           color: 'text-primary' },
-          { label: 'Upcoming',  value: appointments.filter(a => a.status === 'confirmed' || a.status === 'pending' || a.status === 'rescheduled').length, color: 'text-warning' },
-          { label: 'Completed', value: appointments.filter(a => a.status === 'completed').length,                     color: 'text-success' },
-          { label: 'Cancelled', value: appointments.filter(a => a.status === 'cancelled').length,                     color: 'text-secondary-text' },
+          { label: 'Total Sessions', value: appointments.length, tone: 'text-aubergine' },
+          {
+            label: 'Upcoming',
+            value: appointments.filter(a => a.status === 'confirmed' || a.status === 'pending' || a.status === 'rescheduled').length,
+            tone: 'text-marigold-700',
+          },
+          { label: 'Completed', value: appointments.filter(a => a.status === 'completed').length, tone: 'text-success' },
+          { label: 'Cancelled', value: appointments.filter(a => a.status === 'cancelled').length, tone: 'text-secondary-text' },
         ].map(s => (
-          <div key={s.label} className="card p-4 text-center">
-            <p className={`text-2xl font-heading font-bold ${s.color}`}>{s.value}</p>
-            <p className="text-xs text-secondary-text mt-1">{s.label}</p>
+          <div key={s.label} className="card p-5 bg-white text-center">
+            <p className={`text-3xl font-ui font-extrabold ${s.tone}`}>{s.value}</p>
+            <p className="text-xs font-ui font-medium text-secondary-text mt-1">{s.label}</p>
           </div>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col md:flex-row gap-3 mb-5">
-        <div className="flex gap-1 p-1 bg-white border border-border rounded-lg">
+      <div className="flex flex-col md:flex-row gap-3 items-start md:items-center justify-between">
+        <div className="flex gap-1 p-1 bg-white border border-ice-silver rounded-xl">
           {(['upcoming', 'past', 'all'] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)}
-              className={`px-4 py-1.5 text-sm font-medium rounded-md capitalize transition-colors ${tab === t ? 'bg-primary text-white' : 'text-secondary-text hover:bg-ivory'}`}>
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-4 py-1.5 text-xs font-ui font-semibold rounded-lg capitalize transition-all ${
+                tab === t ? 'bg-aubergine text-white shadow-sm' : 'text-secondary-text hover:text-aubergine'
+              }`}
+            >
               {t}
             </button>
           ))}
         </div>
-        <SearchBar value={search} onChange={setSearch} placeholder="Search by counsellor…" className="flex-1 max-w-xs" />
+        <SearchBar value={search} onChange={setSearch} placeholder="Search by counsellor…" className="w-full md:w-72" />
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon={<Calendar size={28} />} title="No appointments found"
-          description="Book a counselling appointment to get started"
-          action={<a href="/student/face-to-face" className="btn-primary">Book Appointment</a>} />
+        <div className="card bg-white">
+          <EmptyState
+            icon={<Calendar size={28} />}
+            title="No appointments found"
+            description="Book a counselling appointment whenever you are ready."
+            action={<Link to="/student/face-to-face" className="btn-marigold rounded-full">Book Appointment</Link>}
+          />
+        </div>
       ) : view === 'calendar' ? (
         <div className="space-y-4">
           {Object.entries(
@@ -189,13 +223,13 @@ export const Appointments: React.FC = () => {
           )
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([dateKey, dayApts]) => (
-              <div key={dateKey} className="card p-5">
-                <div className="flex items-center gap-2 pb-3 mb-3 border-b border-border">
-                  <CalendarDays size={16} className="text-primary" />
-                  <h3 className="font-heading font-semibold text-main-text">
+              <div key={dateKey} className="card p-6 bg-white">
+                <div className="flex items-center gap-2.5 pb-3.5 mb-4 border-b border-ice-silver">
+                  <CalendarDays size={17} className="text-aubergine" />
+                  <h2 className="text-base font-heading font-bold text-aubergine">
                     {format(parseISO(dateKey), 'EEEE, MMMM d, yyyy')}
-                  </h3>
-                  <span className="ml-auto text-xs text-secondary-text">
+                  </h2>
+                  <span className="ml-auto text-xs font-ui font-medium text-secondary-text">
                     {dayApts.length} session{dayApts.length !== 1 ? 's' : ''}
                   </span>
                 </div>
@@ -213,7 +247,7 @@ export const Appointments: React.FC = () => {
             ))}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {filtered.map(apt => (
             <AppointmentCard
               key={apt.id}
@@ -225,11 +259,15 @@ export const Appointments: React.FC = () => {
         </div>
       )}
 
-      <ConfirmationDialog isOpen={!!cancelId} onClose={() => setCancelId(null)}
+      <ConfirmationDialog
+        isOpen={!!cancelId}
+        onClose={() => setCancelId(null)}
         onConfirm={() => { if (cancelId) handleCancel(cancelId); setCancelId(null); }}
         title="Cancel Appointment"
         message="Are you sure you want to cancel this appointment? This action cannot be undone."
-        confirmLabel="Yes, Cancel" variant="danger" />
+        confirmLabel="Yes, Cancel"
+        variant="danger"
+      />
 
       <Modal
         isOpen={!!rescheduleApt}
@@ -271,7 +309,7 @@ export const Appointments: React.FC = () => {
             <button
               type="submit"
               disabled={rescheduling || loadingRescheduleSlots || !newDate || !newTime}
-              className="btn-primary flex-1"
+              className="btn-marigold flex-1"
             >
               {rescheduling ? 'Saving…' : 'Confirm Reschedule'}
             </button>
@@ -282,36 +320,42 @@ export const Appointments: React.FC = () => {
   );
 };
 
-const AppointmentCard: React.FC<{ apt: Appointment; onCancel: () => void; onReschedule: () => void }> = ({ apt, onCancel, onReschedule }) => {
+const AppointmentCard: React.FC<{ apt: Appointment; onCancel: () => void; onReschedule: () => void }> = ({
+  apt, onCancel, onReschedule,
+}) => {
   const canCancel = apt.status === 'confirmed' || apt.status === 'pending' || apt.status === 'rescheduled';
   const canReschedule = apt.status === 'confirmed' || apt.status === 'pending';
+
   return (
-    <div className="card p-5">
+    <div className="card-hover p-5 bg-white">
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="w-12 h-12 bg-mint rounded-xl flex items-center justify-center flex-shrink-0 text-primary">
+        <div className="w-12 h-12 bg-lavender rounded-2xl flex items-center justify-center flex-shrink-0 text-aubergine">
           {typeIcon[apt.type]}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <h4 className="font-heading font-semibold text-main-text">{apt.counsellorName}</h4>
+            <h3 className="text-base font-heading font-bold text-aubergine">{apt.counsellorName}</h3>
             <StatusBadge status={apt.status} />
           </div>
-          <div className="flex flex-wrap gap-4 text-xs text-secondary-text">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-ui text-secondary-text">
             <span>{format(parseISO(apt.date), 'EEEE, MMMM d, yyyy')}</span>
             <span>{apt.time} · {apt.duration} min</span>
-            <span className="capitalize">{apt.type.replace('-', ' ')}</span>
+            <span className="capitalize text-mocha font-medium">{apt.type.replace('-', ' ')}</span>
             {apt.location && <span>{apt.location}</span>}
           </div>
         </div>
         {(canReschedule || canCancel) && (
           <div className="flex gap-2">
             {canReschedule && (
-              <button onClick={onReschedule} className="btn-secondary btn-sm">
+              <button onClick={onReschedule} className="btn-secondary btn-sm rounded-xl">
                 Reschedule
               </button>
             )}
             {canCancel && (
-              <button onClick={onCancel} className="btn-outline btn-sm text-error border-error hover:bg-error hover:text-white">
+              <button
+                onClick={onCancel}
+                className="btn-sm rounded-xl border border-error/40 text-error hover:bg-error hover:text-white transition-colors"
+              >
                 Cancel
               </button>
             )}

@@ -174,7 +174,9 @@ export const ServicesManagement: React.FC = () => {
       await workshopService.archive(id);
       toast.success('Archived', `"${name}" has been archived.`);
       refetchW();
-    } catch { toast.error('Failed', 'Please try again.'); }
+    } catch {
+      toast.error('Failed', 'Please try again.');
+    }
   };
 
   const archiveTraining = async (id: string, name: string) => {
@@ -182,66 +184,84 @@ export const ServicesManagement: React.FC = () => {
       await trainingService.archive(id);
       toast.success('Archived', `"${name}" has been archived.`);
       refetchT();
-    } catch { toast.error('Failed', 'Please try again.'); }
+    } catch {
+      toast.error('Failed', 'Please try again.');
+    }
   };
 
   const isLoading = tab === 'workshops' ? loadW : loadT;
-  const error     = tab === 'workshops' ? errW  : errT;
-  const refetch   = tab === 'workshops' ? refetchW : refetchT;
+  const error = tab === 'workshops' ? errW : errT;
+  const refetch = tab === 'workshops' ? refetchW : refetchT;
 
   return (
-    <div>
-      <div className="page-header">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="page-title">Services & Programs Management</h1>
-            <p className="page-subtitle">Create and manage workshops, trainings, and counselling services</p>
-          </div>
-          <button className="btn-primary btn-sm" onClick={openCreate}>
-            <Plus size={15} />Create New
-          </button>
+    <div className="space-y-6">
+      <div className="page-header mb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="page-title">Services &amp; Programs Management</h1>
+          <p className="page-subtitle">Create, update, and archive campus workshops and training programmes</p>
         </div>
+        <button className="btn-marigold btn-sm rounded-full self-start sm:self-auto" onClick={openCreate}>
+          <Plus size={15} /> Create {tab === 'workshops' ? 'Workshop' : 'Training'}
+        </button>
       </div>
 
-      <div className="flex gap-1 p-1 bg-white border border-border rounded-lg w-fit mb-6">
+      <div className="flex gap-1 p-1 bg-white border border-ice-silver rounded-xl w-fit">
         {(['workshops', 'trainings'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-1.5 text-sm font-medium rounded-md capitalize transition-colors ${tab === t ? 'bg-primary text-white' : 'text-secondary-text hover:bg-ivory'}`}>
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`px-4 py-1.5 text-xs font-ui font-semibold rounded-lg capitalize transition-all ${
+              tab === t ? 'bg-aubergine text-white shadow-sm' : 'text-secondary-text hover:text-aubergine'
+            }`}
+          >
             {t}
           </button>
         ))}
       </div>
 
-      {isLoading ? <LoadingSkeleton rows={4} /> : error ? <ApiErrorState error={error} onRetry={refetch} /> : (
+      {isLoading ? (
+        <LoadingSkeleton rows={4} />
+      ) : error ? (
+        <ApiErrorState error={error} onRetry={refetch} />
+      ) : (
         <>
           {tab === 'workshops' && (
             <div className="space-y-4">
               {workshops.map(ws => (
-                <div key={ws.id} className="card p-5">
-                  <div className="flex flex-col sm:flex-row gap-4">
+                <div key={ws.id} className="card-hover p-6 bg-white">
+                  <div className="flex flex-col sm:flex-row gap-5">
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2 mb-2">
                         <StatusBadge status={ws.status} size="sm" />
-                        <span className="text-xs text-secondary-text capitalize">{ws.mode}</span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-lavender-light text-aubergine text-[11px] font-ui font-medium capitalize">
+                          {ws.mode}
+                        </span>
                       </div>
-                      <h4 className="font-heading font-semibold text-main-text mb-1">{ws.title}</h4>
-                      <p className="text-sm text-secondary-text mb-3 line-clamp-2">{ws.description}</p>
-                      <div className="flex flex-wrap gap-4 text-xs text-secondary-text">
-                        <span className="flex items-center gap-1"><Calendar size={12} />{format(parseISO(ws.date), 'MMM d, yyyy')}</span>
-                        <span className="flex items-center gap-1"><Clock size={12} />{ws.duration} min</span>
-                        <span className="flex items-center gap-1"><Users size={12} />{ws.registered}/{ws.capacity}</span>
+                      <h2 className="text-lg font-heading font-bold text-aubergine mb-1">{ws.title}</h2>
+                      <p className="text-sm text-secondary-text mb-3 line-clamp-2 leading-relaxed">{ws.description}</p>
+                      <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-ui text-secondary-text">
+                        <span className="flex items-center gap-1.5"><Calendar size={13} className="text-mocha" /> {format(parseISO(ws.date), 'MMM d, yyyy')}</span>
+                        <span className="flex items-center gap-1.5"><Clock size={13} className="text-mocha" /> {ws.duration} min</span>
+                        <span className="flex items-center gap-1.5"><Users size={13} className="text-mocha" /> {ws.registered}/{ws.capacity}</span>
                       </div>
-                      <div className="mt-3">
-                        <ProgressBar value={ws.capacity > 0 ? (ws.registered / ws.capacity) * 100 : 0} size="sm"
-                          label={`${ws.registered}/${ws.capacity} registered`} />
+                      <div className="mt-3.5 max-w-md">
+                        <ProgressBar
+                          value={ws.capacity > 0 ? (ws.registered / ws.capacity) * 100 : 0}
+                          size="sm"
+                          color="warning"
+                          label={`${ws.registered}/${ws.capacity} registered`}
+                        />
                       </div>
                     </div>
                     <div className="flex sm:flex-col gap-2 flex-shrink-0">
-                      <button className="btn-secondary btn-sm" onClick={() => openEditWorkshop(ws)}>
-                        <Edit2 size={13} />Edit
+                      <button className="btn-secondary btn-sm rounded-xl" onClick={() => openEditWorkshop(ws)}>
+                        <Edit2 size={13} /> Edit
                       </button>
-                      <button className="btn-ghost btn-sm text-secondary-text" onClick={() => archiveWorkshop(ws.id, ws.title)}>
-                        <Archive size={13} />Archive
+                      <button
+                        className="btn-ghost btn-sm rounded-xl text-secondary-text hover:text-error"
+                        onClick={() => archiveWorkshop(ws.id, ws.title)}
+                      >
+                        <Archive size={13} /> Archive
                       </button>
                     </div>
                   </div>
@@ -253,31 +273,40 @@ export const ServicesManagement: React.FC = () => {
           {tab === 'trainings' && (
             <div className="space-y-4">
               {trainings.map(tr => (
-                <div key={tr.id} className="card p-5">
-                  <div className="flex flex-col sm:flex-row gap-4">
+                <div key={tr.id} className="card-hover p-6 bg-white">
+                  <div className="flex flex-col sm:flex-row gap-5">
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2 mb-2">
                         <StatusBadge status={tr.status} size="sm" />
-                        <span className="text-xs bg-secondary-text/10 text-secondary-text px-2 py-0.5 rounded capitalize">{tr.level}</span>
+                        <span className="text-[11px] font-ui bg-mocha-soft text-mocha px-2.5 py-0.5 rounded-full capitalize font-semibold">
+                          {tr.level}
+                        </span>
                       </div>
-                      <h4 className="font-heading font-semibold text-main-text mb-1">{tr.title}</h4>
-                      <p className="text-sm text-secondary-text mb-3 line-clamp-2">{tr.description}</p>
-                      <div className="flex flex-wrap gap-4 text-xs text-secondary-text">
+                      <h2 className="text-lg font-heading font-bold text-aubergine mb-1">{tr.title}</h2>
+                      <p className="text-sm text-secondary-text mb-3 line-clamp-2 leading-relaxed">{tr.description}</p>
+                      <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-ui text-secondary-text">
                         <span>{tr.modules} modules · {tr.duration}h total</span>
-                        <span><Users size={12} className="inline mr-1" />{tr.enrolledCount}/{tr.capacity} enrolled</span>
+                        <span className="flex items-center gap-1"><Users size={13} className="text-mocha" /> {tr.enrolledCount}/{tr.capacity} enrolled</span>
                         <span>{format(parseISO(tr.startDate), 'MMM d')} – {format(parseISO(tr.endDate), 'MMM d, yyyy')}</span>
                       </div>
-                      <div className="mt-3">
-                        <ProgressBar value={tr.capacity > 0 ? (tr.enrolledCount / tr.capacity) * 100 : 0} size="sm"
-                          label={`${tr.enrolledCount}/${tr.capacity} enrolled`} />
+                      <div className="mt-3.5 max-w-md">
+                        <ProgressBar
+                          value={tr.capacity > 0 ? (tr.enrolledCount / tr.capacity) * 100 : 0}
+                          size="sm"
+                          color="primary"
+                          label={`${tr.enrolledCount}/${tr.capacity} enrolled`}
+                        />
                       </div>
                     </div>
                     <div className="flex sm:flex-col gap-2 flex-shrink-0">
-                      <button className="btn-secondary btn-sm" onClick={() => openEditTraining(tr)}>
-                        <Edit2 size={13} />Edit
+                      <button className="btn-secondary btn-sm rounded-xl" onClick={() => openEditTraining(tr)}>
+                        <Edit2 size={13} /> Edit
                       </button>
-                      <button className="btn-ghost btn-sm text-secondary-text" onClick={() => archiveTraining(tr.id, tr.title)}>
-                        <Archive size={13} />Archive
+                      <button
+                        className="btn-ghost btn-sm rounded-xl text-secondary-text hover:text-error"
+                        onClick={() => archiveTraining(tr.id, tr.title)}
+                      >
+                        <Archive size={13} /> Archive
                       </button>
                     </div>
                   </div>
@@ -298,7 +327,7 @@ export const ServicesManagement: React.FC = () => {
         <form onSubmit={saveWorkshop} className="p-6 space-y-4">
           <FormInput label="Title" value={wsForm.title} onChange={e => setWsForm(f => ({ ...f, title: e.target.value }))} required />
           <FormTextarea label="Description" value={wsForm.description} onChange={e => setWsForm(f => ({ ...f, description: e.target.value }))} rows={3} />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <FormInput label="Facilitator" value={wsForm.facilitator} onChange={e => setWsForm(f => ({ ...f, facilitator: e.target.value }))} required />
             <FormSelect
               label="Category"
@@ -315,12 +344,12 @@ export const ServicesManagement: React.FC = () => {
               ]}
             />
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-3 gap-4">
             <FormInput label="Date" type="date" value={wsForm.date} onChange={e => setWsForm(f => ({ ...f, date: e.target.value }))} required />
             <FormInput label="Time" type="time" value={wsForm.time} onChange={e => setWsForm(f => ({ ...f, time: e.target.value }))} required />
             <FormInput label="Duration (min)" type="number" value={wsForm.duration_minutes} onChange={e => setWsForm(f => ({ ...f, duration_minutes: Number(e.target.value) }))} required />
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-3 gap-4">
             <FormInput label="Location" value={wsForm.location} onChange={e => setWsForm(f => ({ ...f, location: e.target.value }))} required />
             <FormSelect
               label="Mode"
@@ -349,7 +378,7 @@ export const ServicesManagement: React.FC = () => {
           )}
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={() => setWsModal({ open: false, editId: null })} className="btn-ghost flex-1">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : 'Save Workshop'}</button>
+            <button type="submit" disabled={saving} className="btn-marigold flex-1">{saving ? 'Saving…' : 'Save Workshop'}</button>
           </div>
         </form>
       </Modal>
@@ -364,7 +393,7 @@ export const ServicesManagement: React.FC = () => {
         <form onSubmit={saveTraining} className="p-6 space-y-4">
           <FormInput label="Title" value={trForm.title} onChange={e => setTrForm(f => ({ ...f, title: e.target.value }))} required />
           <FormTextarea label="Description" value={trForm.description} onChange={e => setTrForm(f => ({ ...f, description: e.target.value }))} rows={3} />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <FormInput label="Instructor" value={trForm.instructor} onChange={e => setTrForm(f => ({ ...f, instructor: e.target.value }))} required />
             <FormSelect
               label="Category"
@@ -380,12 +409,12 @@ export const ServicesManagement: React.FC = () => {
               ]}
             />
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-3 gap-4">
             <FormInput label="Duration (hrs)" type="number" value={trForm.duration_hours} onChange={e => setTrForm(f => ({ ...f, duration_hours: Number(e.target.value) }))} disabled={!!trModal.editId} required />
             <FormInput label="Modules" type="number" value={trForm.module_count} onChange={e => setTrForm(f => ({ ...f, module_count: Number(e.target.value) }))} disabled={!!trModal.editId} required />
             <FormInput label="Capacity" type="number" value={trForm.capacity} onChange={e => setTrForm(f => ({ ...f, capacity: Number(e.target.value) }))} required />
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-3 gap-4">
             <FormSelect
               label="Level"
               value={trForm.level}
@@ -415,7 +444,7 @@ export const ServicesManagement: React.FC = () => {
           )}
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={() => setTrModal({ open: false, editId: null })} className="btn-ghost flex-1">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : 'Save Training'}</button>
+            <button type="submit" disabled={saving} className="btn-marigold flex-1">{saving ? 'Saving…' : 'Save Training'}</button>
           </div>
         </form>
       </Modal>

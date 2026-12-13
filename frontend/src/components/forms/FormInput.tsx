@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, ChevronDown } from 'lucide-react';
 
 interface FormInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -25,7 +25,7 @@ export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(({
       )}
       <div className="relative">
         {icon && (
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-text pointer-events-none">
+          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary-text pointer-events-none">
             {icon}
           </div>
         )}
@@ -34,7 +34,7 @@ export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(({
           ref={ref}
           id={props.id ?? props.name}
           type={inputType}
-          className={`form-input ${icon ? 'pl-9' : ''} ${isPassword ? 'pr-10' : ''} ${
+          className={`form-input ${icon ? 'pl-10' : ''} ${isPassword ? 'pr-10' : ''} ${
             error ? 'border-error focus:border-error focus:ring-error/20' : ''
           } ${className}`}
         />
@@ -42,8 +42,9 @@ export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(({
           <button
             type="button"
             onClick={() => setShowPassword(v => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-text hover:text-main-text"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-text hover:text-aubergine transition-colors"
             tabIndex={-1}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
@@ -73,19 +74,22 @@ export const FormSelect = React.forwardRef<HTMLSelectElement, FormSelectProps>((
         {props.required && <span className="text-error ml-0.5">*</span>}
       </label>
     )}
-    <select
-      {...props}
-      ref={ref}
-      id={props.id ?? props.name}
-      className={`form-input appearance-none cursor-pointer ${
-        error ? 'border-error focus:border-error focus:ring-error/20' : ''
-      } ${className}`}
-    >
-      {placeholder && <option value="">{placeholder}</option>}
-      {options.map(opt => (
-        <option key={opt.value} value={opt.value}>{opt.label}</option>
-      ))}
-    </select>
+    <div className="relative">
+      <select
+        {...props}
+        ref={ref}
+        id={props.id ?? props.name}
+        className={`form-input appearance-none cursor-pointer pr-9 ${
+          error ? 'border-error focus:border-error focus:ring-error/20' : ''
+        } ${className}`}
+      >
+        {placeholder && <option value="">{placeholder}</option>}
+        {options.map(opt => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+      <ChevronDown size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-text pointer-events-none" />
+    </div>
     {error && <p className="form-error">{error}</p>}
   </div>
 ));
