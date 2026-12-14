@@ -307,3 +307,138 @@
     animation: none;
   }
 }
+
+/* Custom WELLORA desktop pointer & single circular lighting ring */
+@media (pointer: fine) and (min-width: 1024px) {
+  html.wellora-cursor-active:not([data-wellora-native='true']),
+  html.wellora-cursor-active:not([data-wellora-native='true']) * {
+    cursor: none !important;
+  }
+
+  html.wellora-cursor-active input:not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']),
+  html.wellora-cursor-active textarea,
+  html.wellora-cursor-active [contenteditable='true'] {
+    cursor: text !important;
+  }
+
+  html.wellora-cursor-active select,
+  html.wellora-cursor-active [data-native-cursor='true'] {
+    cursor: auto !important;
+  }
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  html.wellora-cursor-active,
+  html.wellora-cursor-active * {
+    cursor: auto !important;
+  }
+}
+
+.wellora-cursor-layer {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.wellora-cursor-layer[data-visible='true'] {
+  opacity: 1;
+}
+
+.wellora-cursor-ring-track,
+.wellora-cursor-pointer-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.wellora-cursor-ring {
+  width: 120px;
+  height: 120px;
+  border-radius: 9999px;
+  border: 1px solid rgba(58, 15, 52, 0.2);
+  background: radial-gradient(
+    circle,
+    rgba(230, 224, 240, 0.24) 0%,
+    rgba(58, 15, 52, 0.07) 54%,
+    transparent 74%
+  );
+  box-shadow:
+    0 0 22px rgba(230, 224, 240, 0.28),
+    0 0 10px rgba(58, 15, 52, 0.05);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.wellora-cursor-layer[data-mode='tablet'] .wellora-cursor-ring {
+  width: 112px;
+  height: 112px;
+  opacity: 0.72;
+}
+
+.wellora-cursor-layer[data-surface='dark'] .wellora-cursor-ring {
+  border-color: rgba(230, 224, 240, 0.3);
+  background: radial-gradient(
+    circle,
+    rgba(230, 224, 240, 0.16) 0%,
+    rgba(120, 52, 110, 0.1) 54%,
+    transparent 74%
+  );
+  box-shadow:
+    0 0 22px rgba(230, 224, 240, 0.16),
+    0 0 10px rgba(234, 170, 0, 0.06);
+}
+
+.wellora-cursor-layer[data-state='link'] .wellora-cursor-ring {
+  transform: scale(1.06);
+  border-color: rgba(58, 15, 52, 0.32);
+}
+
+.wellora-cursor-layer[data-surface='dark'][data-state='link'] .wellora-cursor-ring {
+  border-color: rgba(234, 170, 0, 0.38);
+}
+
+.wellora-cursor-layer[data-state='button'] .wellora-cursor-ring {
+  transform: scale(1.08);
+  border-color: rgba(234, 170, 0, 0.48);
+  box-shadow:
+    0 0 24px rgba(234, 170, 0, 0.14),
+    0 0 14px rgba(230, 224, 240, 0.24);
+}
+
+.wellora-cursor-layer[data-state='press'] .wellora-cursor-ring {
+  transform: scale(0.95);
+  border-color: rgba(234, 170, 0, 0.56);
+}
+
+.wellora-cursor-layer[data-state='native'] .wellora-cursor-ring {
+  transform: scale(0.94);
+  opacity: 0.36;
+}
+
+.wellora-cursor-pointer {
+  transform-origin: 2.5px 2.5px;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.14s ease;
+}
+
+.wellora-cursor-layer[data-state='link'] .wellora-cursor-pointer {
+  transform: scale(1.12);
+}
+
+.wellora-cursor-layer[data-state='button'] .wellora-cursor-pointer {
+  transform: scale(1.18);
+}
+
+.wellora-cursor-layer[data-state='press'] .wellora-cursor-pointer {
+  transform: scale(0.92);
+}
+
+.wellora-cursor-layer[data-state='native'] .wellora-cursor-pointer {
+  opacity: 0;
+  transform: scale(0.85);
+}

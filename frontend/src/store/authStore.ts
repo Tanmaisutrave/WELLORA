@@ -20,13 +20,27 @@ import { useNotificationStore } from './notificationStore';
 // Helpers – map snake_case backend response → camelCase frontend types
 // ---------------------------------------------------------------------------
 function extractApiError(err: unknown, fallback: string): string {
-  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+  const axiosErr = err as {
+    code?: string;
+    message?: string;
+    response?: { status?: number; data?: { detail?: unknown } };
+  };
+  if (!axiosErr?.response) {
+    if (axiosErr?.code === 'ECONNABORTED') {
+      return 'Request timed out. Please make sure the backend server is running.';
+    }
+    return 'Cannot reach the backend server. Please make sure the backend is running on port 8000.';
+  }
+  const detail = axiosErr.response.data?.detail;
   if (typeof detail === 'string' && detail.trim()) return detail;
   if (Array.isArray(detail) && detail.length > 0) {
     const msgs = detail
       .map((item) => (typeof item === 'object' && item && 'msg' in item ? String((item as { msg: unknown }).msg) : ''))
       .filter(Boolean);
     if (msgs.length > 0) return msgs.join(' ');
+  }
+  if ((axiosErr.response.status ?? 0) >= 500) {
+    return 'Backend server error. Please check the database connection and migrations.';
   }
   return fallback;
 }

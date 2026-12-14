@@ -4,7 +4,7 @@ export const mockStudents: Student[] = [
   {
     id: 'stu-001',
     email: 'student@wellora.edu',
-    password: 'student123',
+    password: 'Student@1234',
     name: 'Aisha Patel',
     role: 'student',
     studentId: 'SU2024001',
@@ -110,7 +110,7 @@ export const mockCounsellors: Counsellor[] = [
   {
     id: 'cou-001',
     email: 'counsellor@wellora.edu',
-    password: 'counsellor123',
+    password: 'Counsel@1234',
     name: 'Dr. Sarah Mitchell',
     role: 'counsellor',
     title: 'Senior Counselling Psychologist',
@@ -190,7 +190,7 @@ export const mockCounsellors: Counsellor[] = [
 export const mockAdmin: User = {
   id: 'adm-001',
   email: 'admin@wellora.edu',
-  password: 'admin123',
+  password: 'Admin@1234',
   name: 'Prof. Angela Rhodes',
   role: 'admin',
   phone: '+1 (555) 100-3001',
@@ -199,9 +199,9 @@ export const mockAdmin: User = {
 } as User;
 
 export const demoCredentials = [
-  { role: 'student', email: 'student@wellora.edu', password: 'student123' },
-  { role: 'counsellor', email: 'counsellor@wellora.edu', password: 'counsellor123' },
-  { role: 'admin', email: 'admin@wellora.edu', password: 'admin123' },
+  { role: 'student', email: 'student@wellora.edu', password: 'Student@1234' },
+  { role: 'counsellor', email: 'counsellor@wellora.edu', password: 'Counsel@1234' },
+  { role: 'admin', email: 'admin@wellora.edu', password: 'Admin@1234' },
 ];
 
 export const allUsers = [

@@ -3,15 +3,62 @@ WELLORA FastAPI application entry point.
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+import logging
+import os
+from pathlib import Path
+import sys
+
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import inspect, text
 
 from app.core.config import settings
+from app.core.database import SessionLocal, engine
 from app.core.rate_limit import limiter
 from app.api.v1.router import api_router
+
+logger = logging.getLogger("wellora")
+
+
+@asynccontextmanager
+async def lifespan(app_instance: FastAPI):
+    # Skip external DB bootstrap during unit tests (tests override get_db with SQLite)
+    if not os.environ.get("PYTEST_CURRENT_TEST") and not app_instance.dependency_overrides:
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+                has_users_table = inspect(conn).has_table("users")
+            if not has_users_table:
+                logger.warning(
+                    "WELLORA database is reachable, but tables are missing. "
+                    "Run 'alembic upgrade head' from backend/."
+                )
+            elif settings.is_development and settings.SEED_ENABLED:
+                backend_root = str(Path(__file__).resolve().parent.parent)
+                if backend_root not in sys.path:
+                    sys.path.insert(0, backend_root)
+                from scripts.seed import seed_database
+
+                db = SessionLocal()
+                try:
+                    seed_database(db)
+                except Exception as exc:
+                    db.rollback()
+                    logger.warning("Development auto-seed skipped due to error: %s", exc)
+                finally:
+                    db.close()
+        except Exception as exc:
+            logger.error(
+                "WELLORA could not connect to the configured database (%s). "
+                "Verify MySQL is running and backend/.env credentials match.",
+                exc,
+            )
+    yield
+
 
 # ---------------------------------------------------------------------------
 # App instance
@@ -26,6 +73,7 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+    lifespan=lifespan,
 )
 
 # ---------------------------------------------------------------------------
@@ -78,10 +126,14 @@ def health_check():
 # ---------------------------------------------------------------------------
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    # Log internally (do NOT expose stack traces or DB details to clients)
-    if settings.is_development:
-        raise exc  # let FastAPI show the full error in dev
+    # Log internally and return a JSONResponse so CORSMiddleware headers are preserved
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    detail = (
+        f"Server error ({type(exc).__name__}). Check backend logs and database connection."
+        if settings.is_development
+        else "An unexpected error occurred. Please try again later."
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "An unexpected error occurred. Please try again later."},
+        content={"detail": detail},
     )

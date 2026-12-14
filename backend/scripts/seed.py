@@ -54,10 +54,18 @@ def run_seed():
 
     db = SessionLocal()
     try:
-        if db.query(User).first():
-            print("Seed data already present. Skipping.")
-            return
+        seed_database(db)
+    except Exception as e:
+        db.rollback()
+        print(f"✗ Seed failed: {e}")
+        raise
+    finally:
+        db.close()
 
+
+def seed_database(db: Session) -> None:
+    """Idempotently seed full dev data if empty, or ensure demo login accounts exist."""
+    if not db.query(User).first():
         print("Seeding WELLORA development database...")
         _seed_users(db)
         _seed_counsellor_availability(db)
@@ -71,12 +79,90 @@ def run_seed():
         _seed_achievements(db)
         db.commit()
         print("✓ Seed complete.")
-    except Exception as e:
-        db.rollback()
-        print(f"✗ Seed failed: {e}")
-        raise
-    finally:
-        db.close()
+        return
+
+    created = ensure_demo_users(db)
+    if created:
+        db.commit()
+        print(f"✓ Restored {created} missing demo account(s).")
+    else:
+        print("Seed data already present. Skipping.")
+
+
+def ensure_demo_users(db: Session) -> int:
+    """Ensure the three demo login accounts (student, counsellor, admin) exist."""
+    created = 0
+
+    if not db.query(User).filter(User.email == "admin@wellora.edu").first():
+        db.add(User(
+            email="admin@wellora.edu",
+            password_hash=hash_password("Admin@1234"),
+            name="University Administrator",
+            role=UserRole.ADMIN,
+            phone="+1 (555) 100-0001",
+            is_active=True,
+            created_at=NOW,
+            updated_at=NOW,
+        ))
+        created += 1
+
+    if not db.query(User).filter(User.email == "counsellor@wellora.edu").first():
+        cou1_user = User(
+            email="counsellor@wellora.edu",
+            password_hash=hash_password("Counsel@1234"),
+            name="Dr. Sarah Mitchell",
+            role=UserRole.COUNSELLOR,
+            phone="+1 (555) 100-2001",
+            is_active=True,
+            created_at=NOW,
+            updated_at=NOW,
+        )
+        db.add(cou1_user)
+        db.flush()
+        db.add(CounsellorProfile(
+            user_id=cou1_user.id,
+            title="Senior Counselling Psychologist",
+            bio="Dr. Mitchell has over 12 years of experience supporting university students through academic and personal challenges.",
+            experience_years=12,
+            qualifications="PhD Clinical Psychology,MSc Counselling,BPS Chartered",
+            specialisations="Anxiety,Depression,Academic Stress,Trauma",
+            languages="English,Spanish",
+            office_location="Wellbeing Centre, Block A",
+            availability_status=AvailabilityStatus.AVAILABLE,
+            rating=4.9,
+            total_sessions=847,
+            created_at=NOW,
+            updated_at=NOW,
+        ))
+        created += 1
+
+    if not db.query(User).filter(User.email == "student@wellora.edu").first():
+        stu_user = User(
+            email="student@wellora.edu",
+            password_hash=hash_password("Student@1234"),
+            name="Aisha Patel",
+            role=UserRole.STUDENT,
+            is_active=True,
+            created_at=NOW,
+            updated_at=NOW,
+        )
+        db.add(stu_user)
+        db.flush()
+        sid = "SU2024001"
+        if db.query(StudentProfile).filter(StudentProfile.student_number == sid).first():
+            sid = f"DEMO{stu_user.id:04d}"
+        db.add(StudentProfile(
+            user_id=stu_user.id,
+            student_number=sid,
+            department="Computer Science",
+            year_of_study="3rd Year",
+            wellbeing_score=72.0,
+            created_at=NOW,
+            updated_at=NOW,
+        ))
+        created += 1
+
+    return created
 
 
 def _seed_users(db: Session):

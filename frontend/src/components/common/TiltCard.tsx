@@ -56,14 +56,6 @@ export const TiltCard: React.FC<TiltCardProps> = ({
     return () => mq.removeEventListener?.('change', update);
   }, [interactive, prefersReduced]);
 
-  const spotlightBg = useMotionTemplate`radial-gradient(280px circle at ${glowX}% ${glowY}%, ${
-    tone === 'dark'
-      ? 'rgba(234, 170, 0, 0.20), rgba(230, 224, 240, 0.08) 45%, transparent 72%'
-      : tone === 'lavender'
-      ? 'rgba(234, 170, 0, 0.16), rgba(58, 15, 52, 0.05) 45%, transparent 72%'
-      : 'rgba(234, 170, 0, 0.13), rgba(230, 224, 240, 0.28) 45%, transparent 72%'
-  })`;
-
   const borderSheen = useMotionTemplate`radial-gradient(200px circle at ${glowX}% ${glowY}%, ${
     tone === 'dark' ? 'rgba(234, 170, 0, 0.45)' : 'rgba(58, 15, 52, 0.16)'
   }, transparent 70%)`;
@@ -104,27 +96,17 @@ export const TiltCard: React.FC<TiltCardProps> = ({
       >
         {children}
         {canHover && (
-          <>
-            <motion.div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
-              style={{
-                opacity: hovering ? 1 : 0,
-                background: spotlightBg,
-              }}
-            />
-            <motion.div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] p-[1px] transition-opacity duration-300"
-              style={{
-                opacity: hovering ? 1 : 0,
-                background: borderSheen,
-                WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-                WebkitMaskComposite: 'xor',
-                maskComposite: 'exclude',
-              }}
-            />
-          </>
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] p-[1px] transition-opacity duration-300"
+            style={{
+              opacity: hovering ? 1 : 0,
+              background: borderSheen,
+              WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+              WebkitMaskComposite: 'xor',
+              maskComposite: 'exclude',
+            }}
+          />
         )}
       </motion.div>
     </div>

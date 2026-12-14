@@ -119,8 +119,9 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/login")
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    normalized_email = payload.email.strip().lower()
     user = db.execute(
-        select(User).where(User.email == payload.email.lower())
+        select(User).where(User.email == normalized_email)
     ).scalar_one_or_none()
 
     if not user or not verify_password(payload.password, user.password_hash):
