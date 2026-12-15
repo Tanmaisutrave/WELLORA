@@ -3,8 +3,8 @@ Notification endpoints – list, mark read, create (admin), delete.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, func
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select, func, update
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -25,17 +25,26 @@ def _fmt(n: Notification) -> dict:
         "message": n.message,
         "category": n.category.value,
         "is_read": n.is_read,
-        "created_at": str(n.created_at),
+        "created_at": str(n.created_at) if n.created_at else "",
         "action_url": n.action_url,
         "related_id": n.related_id,
     }
 
 
+def _count_unread(db: Session, user_id: int) -> int:
+    """Return total unread notification count for a user."""
+    return db.execute(
+        select(func.count())
+        .select_from(Notification)
+        .where(Notification.user_id == user_id, Notification.is_read == False)
+    ).scalar_one()
+
+
 @router.get("/")
 def list_notifications(
     unread_only: bool = False,
-    page: int = 1,
-    page_size: int = 50,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -43,8 +52,39 @@ def list_notifications(
     if unread_only:
         q = q.where(Notification.is_read == False)
     total = db.execute(select(func.count()).select_from(q.subquery())).scalar_one()
-    items = db.execute(q.order_by(Notification.created_at.desc()).offset((page - 1) * page_size).limit(page_size)).scalars().all()
-    return {"items": [_fmt(n) for n in items], "total": total, "unread": sum(1 for n in items if not n.is_read)}
+    items = (
+        db.execute(
+            q.order_by(Notification.created_at.desc(), Notification.id.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        .scalars()
+        .all()
+    )
+    unread = _count_unread(db, current_user.id)
+    return {"items": [_fmt(n) for n in items], "total": total, "unread": unread}
+
+
+@router.get("/unread-count")
+def get_unread_count(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return {"unread": _count_unread(db, current_user.id)}
+
+
+@router.patch("/mark-all-read")
+def mark_all_read(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    db.execute(
+        update(Notification)
+        .where(Notification.user_id == current_user.id, Notification.is_read == False)
+        .values(is_read=True, updated_at=now_iso())
+    )
+    db.commit()
+    return {"message": "All notifications marked as read."}
 
 
 @router.patch("/{notif_id}/read")
@@ -62,35 +102,26 @@ def mark_read(
     return {"message": "Marked as read."}
 
 
-@router.patch("/mark-all-read")
-def mark_all_read(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    db.execute(
-        Notification.__table__.update()
-        .where(Notification.user_id == current_user.id, Notification.is_read == False)
-        .values(is_read=True)
-    )
-    db.commit()
-    return {"message": "All notifications marked as read."}
-
-
 @router.post("/", dependencies=[Depends(require_admin)], status_code=status.HTTP_201_CREATED)
 def create_notification(
     payload: CreateNotificationRequest,
     db: Session = Depends(get_db),
 ):
-    from app.models.notification import NotificationCategory
+    target_user = db.get(User, payload.user_id)
+    if not target_user:
+        raise HTTPException(status_code=404, detail="Target user not found.")
+
+    ts = now_iso()
     n = Notification(
         user_id=payload.user_id,
         title=payload.title,
         message=payload.message,
-        category=NotificationCategory(payload.category),
+        category=payload.category,
         is_read=False,
         action_url=payload.action_url,
         related_id=payload.related_id,
-        created_at=now_iso(), updated_at=now_iso(),
+        created_at=ts,
+        updated_at=ts,
     )
     db.add(n)
     db.commit()
