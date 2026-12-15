@@ -18,6 +18,12 @@ from app.schemas.counselling import (
     CreateCounsellingRequestRequest, AssignCounsellingRequestRequest,
     SessionStatusUpdateRequest, CreateLocationRequest,
 )
+from app.services.notification_service import (
+    notify_counselling_request_assigned,
+    notify_counselling_request_cancelled,
+    notify_counselling_request_submitted,
+    notify_counselling_session_status_changed,
+)
 from app.utils.helpers import now_iso, csv_to_list
 
 router = APIRouter(prefix="/counselling", tags=["Counselling"])
@@ -79,6 +85,12 @@ def create_request(
     except ValueError:
         raise HTTPException(status_code=400, detail=f"Invalid request type: {payload.request_type}")
 
+    assigned_counsellor: CounsellorProfile | None = None
+    if payload.counsellor_id is not None:
+        assigned_counsellor = db.get(CounsellorProfile, payload.counsellor_id)
+        if not assigned_counsellor or not assigned_counsellor.user or not assigned_counsellor.user.is_active:
+            raise HTTPException(status_code=404, detail="Counsellor not found.")
+
     req = CounsellingRequest(
         student_id=sp.id,
         counsellor_id=payload.counsellor_id,
@@ -89,6 +101,50 @@ def create_request(
         created_at=now_iso(), updated_at=now_iso(),
     )
     db.add(req)
+    db.flush()
+
+    if assigned_counsellor and assigned_counsellor.user:
+        notify_counselling_request_submitted(
+            db,
+            assigned_counsellor.user.id,
+            current_user.name,
+            req.request_type.value,
+            is_urgent=req.is_urgent,
+            action_url="/counsellor/sessions",
+            related_id=str(req.id),
+        )
+    else:
+        # Unassigned requests are visible to admins in GET /counselling/requests;
+        # fall back to active counsellors if no active admin exists.
+        admins = db.execute(
+            select(User).where(User.role == UserRole.ADMIN, User.is_active == True)
+        ).scalars().all()
+        if admins:
+            for adm in admins:
+                notify_counselling_request_submitted(
+                    db,
+                    adm.id,
+                    current_user.name,
+                    req.request_type.value,
+                    is_urgent=req.is_urgent,
+                    action_url="/admin/dashboard",
+                    related_id=str(req.id),
+                )
+        else:
+            counsellors = db.execute(
+                select(User).where(User.role == UserRole.COUNSELLOR, User.is_active == True)
+            ).scalars().all()
+            for cou_user in counsellors:
+                notify_counselling_request_submitted(
+                    db,
+                    cou_user.id,
+                    current_user.name,
+                    req.request_type.value,
+                    is_urgent=req.is_urgent,
+                    action_url="/counsellor/sessions",
+                    related_id=str(req.id),
+                )
+
     db.commit()
     db.refresh(req)
     return _fmt_request(req)
@@ -130,9 +186,38 @@ def assign_request(
     req = db.get(CounsellingRequest, req_id)
     if not req:
         raise HTTPException(status_code=404, detail="Request not found.")
+    cp = db.get(CounsellorProfile, payload.counsellor_id)
+    if not cp or not cp.user or not cp.user.is_active:
+        raise HTTPException(status_code=404, detail="Counsellor not found.")
+
+    old_counsellor_id = req.counsellor_id
+    old_status = req.status
     req.counsellor_id = payload.counsellor_id
     req.status = RequestStatus.ASSIGNED
     req.updated_at = now_iso()
+
+    changed = (old_counsellor_id != payload.counsellor_id or old_status != RequestStatus.ASSIGNED)
+    if changed:
+        if req.student and req.student.user:
+            notify_counselling_request_assigned(
+                db,
+                req.student.user.id,
+                cp.user.name,
+                req.request_type.value,
+                action_url=_student_request_action_url(req.request_type),
+                related_id=str(req.id),
+            )
+        if cp.user.id != current_user.id:
+            notify_counselling_request_submitted(
+                db,
+                cp.user.id,
+                req.student.user.name if req.student and req.student.user else "A student",
+                req.request_type.value,
+                is_urgent=req.is_urgent,
+                action_url="/counsellor/sessions",
+                related_id=str(req.id),
+            )
+
     db.commit()
     return _fmt_request(req)
 
@@ -154,8 +239,50 @@ def cancel_request(
         cp = current_user.counsellor_profile
         if not cp or (req.counsellor_id is not None and req.counsellor_id != cp.id):
             raise HTTPException(status_code=403, detail="Access denied.")
+
+    old_status = req.status
     req.status = RequestStatus.CANCELLED
     req.updated_at = now_iso()
+
+    if old_status != RequestStatus.CANCELLED:
+        if current_user.role == UserRole.STUDENT:
+            if req.counsellor and req.counsellor.user:
+                notify_counselling_request_cancelled(
+                    db,
+                    req.counsellor.user.id,
+                    current_user.name,
+                    req.request_type.value,
+                    cancelled_by_student=True,
+                    action_url="/counsellor/sessions",
+                    related_id=str(req.id),
+                )
+        else:
+            if req.student and req.student.user:
+                actor_name = (
+                    req.counsellor.user.name
+                    if current_user.role == UserRole.COUNSELLOR and req.counsellor and req.counsellor.user
+                    else (current_user.name if current_user.role == UserRole.COUNSELLOR else "an administrator")
+                )
+                notify_counselling_request_cancelled(
+                    db,
+                    req.student.user.id,
+                    actor_name,
+                    req.request_type.value,
+                    cancelled_by_student=False,
+                    action_url=_student_request_action_url(req.request_type),
+                    related_id=str(req.id),
+                )
+            if current_user.role == UserRole.ADMIN and req.counsellor and req.counsellor.user:
+                notify_counselling_request_cancelled(
+                    db,
+                    req.counsellor.user.id,
+                    "an administrator",
+                    req.request_type.value,
+                    cancelled_by_student=False,
+                    action_url="/counsellor/sessions",
+                    related_id=str(req.id),
+                )
+
     db.commit()
     return {"message": "Request cancelled."}
 
@@ -202,10 +329,26 @@ def update_session_status(
     if session.counsellor_id != cp.id:
         raise HTTPException(status_code=403, detail="Not your session.")
     try:
-        session.status = SessionStatus(payload.status)
+        new_status = SessionStatus(payload.status)
     except ValueError:
         raise HTTPException(status_code=400, detail=f"Invalid status: {payload.status}")
+
+    old_status = session.status
+    session.status = new_status
     session.updated_at = now_iso()
+
+    if new_status != old_status:
+        student_user = _resolve_session_student_user(session)
+        if student_user:
+            notify_counselling_session_status_changed(
+                db,
+                student_user.id,
+                current_user.name,
+                session.session_date,
+                new_status.value,
+                related_id=str(session.id),
+            )
+
     db.commit()
     return _fmt_session(session)
 
@@ -213,6 +356,22 @@ def update_session_status(
 # ---------------------------------------------------------------------------
 # Formatters
 # ---------------------------------------------------------------------------
+def _student_request_action_url(req_type: RequestType) -> str:
+    return {
+        RequestType.LIVE: "/student/live-counselling",
+        RequestType.CHAT: "/student/chat",
+        RequestType.FACE_TO_FACE: "/student/appointments",
+    }.get(req_type, "/student/appointments")
+
+
+def _resolve_session_student_user(session: CounsellingSession) -> User | None:
+    if session.appointment and session.appointment.student and session.appointment.student.user:
+        return session.appointment.student.user
+    if session.request and session.request.student and session.request.student.user:
+        return session.request.student.user
+    return None
+
+
 def _fmt_location(loc: CounsellingLocation) -> dict:
     return {
         "id": loc.id, "name": loc.name, "building": loc.building,

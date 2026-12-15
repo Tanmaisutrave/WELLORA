@@ -234,3 +234,443 @@ class TestNotificationMutationsAndCompatibility:
             assert other.updated_at == old_ts
 
         assert client.get("/api/v1/notifications/unread-count", headers=auth_headers(t1)).json() == {"unread": 0}
+
+
+def _user_notifs(client, token: str) -> list[dict]:
+    resp = client.get("/api/v1/notifications/", headers=auth_headers(token))
+    assert resp.status_code == 200
+    return resp.json()["items"]
+
+
+class TestAppointmentNotificationTriggers:
+    def test_booking_notifies_assigned_counsellor(self, client, student_user, counsellor_user):
+        s_user, _ = student_user
+        c_user, cp = counsellor_user
+        s_token = get_token(client, s_user.email, "Student@1234")
+        c_token = get_token(client, c_user.email, "Counsel@1234")
+
+        resp = client.post(
+            "/api/v1/appointments/",
+            headers=auth_headers(s_token),
+            json={
+                "counsellor_id": cp.id,
+                "appointment_type": "face-to-face",
+                "date": "2027-03-10",
+                "time": "10:00",
+                "notes": "Need check-in",
+            },
+        )
+        assert resp.status_code == 201
+        apt_id = str(resp.json()["id"])
+
+        c_notifs = _user_notifs(client, c_token)
+        assert len(c_notifs) == 1
+        assert c_notifs[0]["title"] == "New Appointment Request"
+        assert s_user.name in c_notifs[0]["message"]
+        assert "2027-03-10" in c_notifs[0]["message"]
+        assert c_notifs[0]["action_url"] == "/counsellor/sessions"
+        assert c_notifs[0]["related_id"] == apt_id
+        assert _user_notifs(client, s_token) == []
+
+    def test_counsellor_confirm_and_decline_notify_student(self, client, db, student_user, counsellor_user):
+        from app.models.appointment import Appointment, AppointmentType, AppointmentStatus
+        from app.utils.helpers import now_iso
+
+        s_user, sp = student_user
+        c_user, cp = counsellor_user
+        ts = now_iso()
+
+        apt_confirm = Appointment(
+            student_id=sp.id, counsellor_id=cp.id,
+            appointment_type=AppointmentType.FACE_TO_FACE, status=AppointmentStatus.PENDING,
+            appointment_date="2027-03-11", appointment_time="10:00", duration_minutes=50,
+            created_at=ts, updated_at=ts,
+        )
+        apt_decline = Appointment(
+            student_id=sp.id, counsellor_id=cp.id,
+            appointment_type=AppointmentType.CHAT, status=AppointmentStatus.PENDING,
+            appointment_date="2027-03-12", appointment_time="11:00", duration_minutes=40,
+            created_at=ts, updated_at=ts,
+        )
+        db.add_all([apt_confirm, apt_decline])
+        db.commit()
+
+        s_token = get_token(client, s_user.email, "Student@1234")
+        c_token = get_token(client, c_user.email, "Counsel@1234")
+
+        assert client.patch(
+            f"/api/v1/appointments/{apt_confirm.id}/status",
+            headers=auth_headers(c_token),
+            json={"status": "confirmed"},
+        ).status_code == 200
+
+        assert client.patch(
+            f"/api/v1/appointments/{apt_decline.id}/status",
+            headers=auth_headers(c_token),
+            json={"status": "cancelled"},
+        ).status_code == 200
+
+        s_notifs = _user_notifs(client, s_token)
+        assert len(s_notifs) == 2
+        titles = {n["title"] for n in s_notifs}
+        assert titles == {"Appointment Confirmed", "Appointment Cancelled"}
+        cancelled_n = next(n for n in s_notifs if n["title"] == "Appointment Cancelled")
+        assert c_user.name in cancelled_n["message"]
+        assert "2027-03-12" in cancelled_n["message"]
+        assert "11:00" in cancelled_n["message"]
+        assert cancelled_n["action_url"] == "/student/appointments"
+
+    def test_admin_confirm_and_cancel_use_counsellor_name_and_handle_unassigned(
+        self, client, db, admin_user, student_user, counsellor_user
+    ):
+        from app.models.appointment import Appointment, AppointmentType, AppointmentStatus
+        from app.utils.helpers import now_iso
+
+        s_user, sp = student_user
+        c_user, cp = counsellor_user
+        ts = now_iso()
+
+        apt_assigned = Appointment(
+            student_id=sp.id, counsellor_id=cp.id,
+            appointment_type=AppointmentType.FACE_TO_FACE, status=AppointmentStatus.PENDING,
+            appointment_date="2027-03-15", appointment_time="10:00", duration_minutes=50,
+            created_at=ts, updated_at=ts,
+        )
+        apt_unassigned = Appointment(
+            student_id=sp.id, counsellor_id=None,
+            appointment_type=AppointmentType.CHAT, status=AppointmentStatus.PENDING,
+            appointment_date="2027-03-16", appointment_time="14:00", duration_minutes=40,
+            created_at=ts, updated_at=ts,
+        )
+        db.add_all([apt_assigned, apt_unassigned])
+        db.commit()
+
+        adm_token = get_token(client, admin_user.email, "Admin@1234")
+        s_token = get_token(client, s_user.email, "Student@1234")
+
+        # Admin confirms assigned appointment -> message names counsellor, not admin
+        assert client.patch(
+            f"/api/v1/appointments/{apt_assigned.id}/status",
+            headers=auth_headers(adm_token),
+            json={"status": "confirmed"},
+        ).status_code == 200
+
+        # Admin cancels unassigned appointment via /cancel -> safe fallback wording
+        assert client.patch(
+            f"/api/v1/appointments/{apt_unassigned.id}/cancel",
+            headers=auth_headers(adm_token),
+        ).status_code == 200
+
+        s_notifs = _user_notifs(client, s_token)
+        assert len(s_notifs) == 2
+        confirmed_n = next(n for n in s_notifs if n["title"] == "Appointment Confirmed")
+        cancelled_n = next(n for n in s_notifs if n["title"] == "Appointment Cancelled")
+        assert c_user.name in confirmed_n["message"]
+        assert admin_user.name not in confirmed_n["message"]
+        assert "your counsellor" in cancelled_n["message"]
+        assert admin_user.name not in cancelled_n["message"]
+
+    def test_student_cancel_and_reschedule_notify_counsellor_and_ignore_unchanged(
+        self, client, db, student_user, counsellor_user
+    ):
+        from app.models.appointment import Appointment, AppointmentType, AppointmentStatus
+        from app.utils.helpers import now_iso
+
+        s_user, sp = student_user
+        c_user, cp = counsellor_user
+        ts = now_iso()
+
+        apt = Appointment(
+            student_id=sp.id, counsellor_id=cp.id,
+            appointment_type=AppointmentType.FACE_TO_FACE, status=AppointmentStatus.PENDING,
+            appointment_date="2027-03-22", appointment_time="10:00", duration_minutes=50,
+            created_at=ts, updated_at=ts,
+        )
+        db.add(apt)
+        db.commit()
+
+        s_token = get_token(client, s_user.email, "Student@1234")
+        c_token = get_token(client, c_user.email, "Counsel@1234")
+
+        # Rescheduling to same date/time creates no notification
+        assert client.patch(
+            f"/api/v1/appointments/{apt.id}/reschedule",
+            headers=auth_headers(s_token),
+            json={"date": "2027-03-22", "time": "10:00"},
+        ).status_code == 200
+        assert _user_notifs(client, c_token) == []
+
+        # Rescheduling to a new slot notifies counsellor
+        assert client.patch(
+            f"/api/v1/appointments/{apt.id}/reschedule",
+            headers=auth_headers(s_token),
+            json={"date": "2027-03-23", "time": "14:00"},
+        ).status_code == 200
+        c_notifs = _user_notifs(client, c_token)
+        assert len(c_notifs) == 1
+        assert c_notifs[0]["title"] == "Appointment Rescheduled"
+        assert "2027-03-23" in c_notifs[0]["message"]
+        assert "14:00" in c_notifs[0]["message"]
+        assert c_notifs[0]["action_url"] == "/counsellor/sessions"
+
+        # Student cancels -> notifies counsellor once, never notifies student
+        assert client.patch(
+            f"/api/v1/appointments/{apt.id}/cancel",
+            headers=auth_headers(s_token),
+        ).status_code == 200
+        # Repeated cancel does not duplicate notification
+        assert client.patch(
+            f"/api/v1/appointments/{apt.id}/cancel",
+            headers=auth_headers(s_token),
+        ).status_code == 200
+
+        c_notifs = _user_notifs(client, c_token)
+        assert len(c_notifs) == 2
+        assert {n["title"] for n in c_notifs} == {"Appointment Rescheduled", "Appointment Cancelled"}
+        assert _user_notifs(client, s_token) == []
+
+
+class TestCounsellingNotificationTriggers:
+    def test_counselling_request_creation_notifies_selected_counsellor_or_admin_only(
+        self, client, admin_user, student_user, student_user_2, counsellor_user
+    ):
+        s1, _ = student_user
+        s2, _ = student_user_2
+        c_user, cp = counsellor_user
+
+        s1_token = get_token(client, s1.email, "Student@1234")
+        s2_token = get_token(client, s2.email, "Student@1234")
+        c_token = get_token(client, c_user.email, "Counsel@1234")
+        adm_token = get_token(client, admin_user.email, "Admin@1234")
+
+        # 1. Explicit counsellor selected -> notifies that counsellor
+        r1 = client.post(
+            "/api/v1/counselling/requests",
+            headers=auth_headers(s1_token),
+            json={"request_type": "live", "reason": "Exam stress", "is_urgent": True, "counsellor_id": cp.id},
+        )
+        assert r1.status_code == 201
+        c_notifs = _user_notifs(client, c_token)
+        assert len(c_notifs) == 1
+        assert c_notifs[0]["title"] == "Urgent Counselling Request"
+        assert s1.name in c_notifs[0]["message"]
+        assert _user_notifs(client, s2_token) == []
+
+        # 2. Unassigned request -> notifies admin (never students or unrelated broadcast)
+        r2 = client.post(
+            "/api/v1/counselling/requests",
+            headers=auth_headers(s1_token),
+            json={"request_type": "chat", "reason": "General support", "is_urgent": False},
+        )
+        assert r2.status_code == 201
+        adm_notifs = _user_notifs(client, adm_token)
+        assert len(adm_notifs) == 1
+        assert adm_notifs[0]["title"] == "New Counselling Request"
+        assert len(_user_notifs(client, c_token)) == 1
+        assert _user_notifs(client, s1_token) == []
+        assert _user_notifs(client, s2_token) == []
+
+    def test_counselling_assign_and_cancel_notify_counterparts(
+        self, client, db, student_user, counsellor_user
+    ):
+        from app.models.counselling import CounsellingRequest, RequestType, RequestStatus
+        from app.utils.helpers import now_iso
+
+        s_user, sp = student_user
+        c_user, cp = counsellor_user
+        ts = now_iso()
+
+        req_assign = CounsellingRequest(
+            student_id=sp.id, counsellor_id=None,
+            request_type=RequestType.LIVE, status=RequestStatus.PENDING,
+            reason="Need support", created_at=ts, updated_at=ts,
+        )
+        req_stu_cancel = CounsellingRequest(
+            student_id=sp.id, counsellor_id=cp.id,
+            request_type=RequestType.CHAT, status=RequestStatus.ASSIGNED,
+            reason="Follow up", created_at=ts, updated_at=ts,
+        )
+        req_cou_cancel = CounsellingRequest(
+            student_id=sp.id, counsellor_id=cp.id,
+            request_type=RequestType.FACE_TO_FACE, status=RequestStatus.ASSIGNED,
+            reason="In person", created_at=ts, updated_at=ts,
+        )
+        db.add_all([req_assign, req_stu_cancel, req_cou_cancel])
+        db.commit()
+
+        s_token = get_token(client, s_user.email, "Student@1234")
+        c_token = get_token(client, c_user.email, "Counsel@1234")
+
+        # Counsellor assigns -> student notified (repeated identical assign does not duplicate)
+        assert client.patch(
+            f"/api/v1/counselling/requests/{req_assign.id}/assign",
+            headers=auth_headers(c_token),
+            json={"counsellor_id": cp.id},
+        ).status_code == 200
+        assert client.patch(
+            f"/api/v1/counselling/requests/{req_assign.id}/assign",
+            headers=auth_headers(c_token),
+            json={"counsellor_id": cp.id},
+        ).status_code == 200
+
+        # Student cancels -> counsellor notified
+        assert client.patch(
+            f"/api/v1/counselling/requests/{req_stu_cancel.id}/cancel",
+            headers=auth_headers(s_token),
+        ).status_code == 200
+
+        # Counsellor cancels -> student notified (repeated cancel does not duplicate)
+        assert client.patch(
+            f"/api/v1/counselling/requests/{req_cou_cancel.id}/cancel",
+            headers=auth_headers(c_token),
+        ).status_code == 200
+        assert client.patch(
+            f"/api/v1/counselling/requests/{req_cou_cancel.id}/cancel",
+            headers=auth_headers(c_token),
+        ).status_code == 200
+
+        s_notifs = _user_notifs(client, s_token)
+        c_notifs = _user_notifs(client, c_token)
+        assert len(s_notifs) == 2
+        assert {n["title"] for n in s_notifs} == {"Counselling Request Assigned", "Counselling Request Cancelled"}
+        assign_n = next(n for n in s_notifs if n["title"] == "Counselling Request Assigned")
+        assert c_user.name in assign_n["message"]
+
+        assert len(c_notifs) == 1
+        assert c_notifs[0]["title"] == "Counselling Request Cancelled"
+        assert s_user.name in c_notifs[0]["message"]
+
+    def test_counselling_session_status_changes_notify_student_and_skip_unchanged(
+        self, client, db, student_user, counsellor_user
+    ):
+        from app.models.counselling import CounsellingRequest, CounsellingSession, RequestType, RequestStatus, SessionStatus
+        from app.utils.helpers import now_iso
+
+        s_user, sp = student_user
+        c_user, cp = counsellor_user
+        ts = now_iso()
+
+        req = CounsellingRequest(
+            student_id=sp.id, counsellor_id=cp.id,
+            request_type=RequestType.LIVE, status=RequestStatus.ACTIVE,
+            created_at=ts, updated_at=ts,
+        )
+        db.add(req)
+        db.flush()
+        sess = CounsellingSession(
+            request_id=req.id, counsellor_id=cp.id,
+            status=SessionStatus.SCHEDULED, session_date="2027-03-25",
+            duration_minutes=50, created_at=ts, updated_at=ts,
+        )
+        db.add(sess)
+        db.commit()
+
+        s_token = get_token(client, s_user.email, "Student@1234")
+        c_token = get_token(client, c_user.email, "Counsel@1234")
+
+        # Unchanged status ("scheduled" -> "scheduled") creates no notification
+        assert client.patch(
+            f"/api/v1/counselling/sessions/{sess.id}/status",
+            headers=auth_headers(c_token),
+            json={"status": "scheduled"},
+        ).status_code == 200
+        assert _user_notifs(client, s_token) == []
+
+        # Transition to in_progress and then completed notifies student twice
+        assert client.patch(
+            f"/api/v1/counselling/sessions/{sess.id}/status",
+            headers=auth_headers(c_token),
+            json={"status": "in_progress"},
+        ).status_code == 200
+        assert client.patch(
+            f"/api/v1/counselling/sessions/{sess.id}/status",
+            headers=auth_headers(c_token),
+            json={"status": "completed"},
+        ).status_code == 200
+
+        s_notifs = _user_notifs(client, s_token)
+        assert len(s_notifs) == 2
+        assert {n["title"] for n in s_notifs} == {
+            "Counselling Session Started",
+            "Counselling Session Completed",
+        }
+        assert all(c_user.name in n["message"] for n in s_notifs)
+        assert all(n["action_url"] == "/student/appointments" for n in s_notifs)
+
+
+class TestNotificationSafetyAndAuthorization:
+    def test_unchanged_appointment_status_and_failed_ops_create_no_notifications(
+        self, client, db, student_user, student_user_2, counsellor_user
+    ):
+        from app.models.appointment import Appointment, AppointmentType, AppointmentStatus
+        from app.utils.helpers import now_iso
+
+        s1, sp1 = student_user
+        s2, _ = student_user_2
+        c_user, cp = counsellor_user
+        ts = now_iso()
+
+        apt = Appointment(
+            student_id=sp1.id, counsellor_id=cp.id,
+            appointment_type=AppointmentType.FACE_TO_FACE, status=AppointmentStatus.CONFIRMED,
+            appointment_date="2027-03-28", appointment_time="10:00", duration_minutes=50,
+            created_at=ts, updated_at=ts,
+        )
+        db.add(apt)
+        db.commit()
+
+        s1_token = get_token(client, s1.email, "Student@1234")
+        s2_token = get_token(client, s2.email, "Student@1234")
+        c_token = get_token(client, c_user.email, "Counsel@1234")
+
+        # 1. Unchanged appointment status creates no notification
+        assert client.patch(
+            f"/api/v1/appointments/{apt.id}/status",
+            headers=auth_headers(c_token),
+            json={"status": "confirmed"},
+        ).status_code == 200
+
+        # 2. Failed booking (past date) leaves no notification
+        assert client.post(
+            "/api/v1/appointments/",
+            headers=auth_headers(s1_token),
+            json={
+                "counsellor_id": cp.id,
+                "appointment_type": "face-to-face",
+                "date": "2020-01-01",
+                "time": "10:00",
+            },
+        ).status_code in (400, 409)
+
+        # 3. Failed invalid status update leaves no notification
+        assert client.patch(
+            f"/api/v1/appointments/{apt.id}/status",
+            headers=auth_headers(c_token),
+            json={"status": "bogus_status"},
+        ).status_code == 400
+
+        # 4. Unauthorized operations remain blocked and leave no notifications
+        assert client.patch(
+            f"/api/v1/appointments/{apt.id}/status",
+            headers=auth_headers(s1_token),
+            json={"status": "cancelled"},
+        ).status_code == 403
+        assert client.patch(
+            f"/api/v1/appointments/{apt.id}/cancel",
+            headers=auth_headers(s2_token),
+        ).status_code == 403
+        assert client.post(
+            "/api/v1/counselling/requests",
+            headers=auth_headers(c_token),
+            json={"request_type": "live"},
+        ).status_code == 403
+        assert client.post(
+            "/api/v1/counselling/requests",
+            headers=auth_headers(s1_token),
+            json={"request_type": "live", "counsellor_id": 999999},
+        ).status_code == 404
+
+        assert _user_notifs(client, s1_token) == []
+        assert _user_notifs(client, c_token) == []
+        assert db.query(Notification).count() == 0
+

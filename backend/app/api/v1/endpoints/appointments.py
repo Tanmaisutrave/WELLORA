@@ -20,7 +20,12 @@ from app.services.availability_service import (
     validate_and_resolve_booking,
 )
 from app.services.notification_service import (
-    notify_appointment_confirmed, notify_appointment_cancelled, notify_new_appointment_request
+    notify_appointment_cancelled,
+    notify_appointment_cancelled_by_student,
+    notify_appointment_completed,
+    notify_appointment_confirmed,
+    notify_appointment_rescheduled,
+    notify_new_appointment_request,
 )
 from app.api.v1.endpoints.activities import evaluate_achievements
 from app.utils.helpers import now_iso
@@ -146,7 +151,9 @@ def book_appointment(
 
         # Notify counsellor
         if cp.user:
-            notify_new_appointment_request(db, cp.user.id, current_user.name, canon_date, canon_time)
+            notify_new_appointment_request(
+                db, cp.user.id, current_user.name, canon_date, canon_time, related_id=str(apt.id)
+            )
 
         db.commit()
         db.refresh(apt)
@@ -197,6 +204,8 @@ def reschedule(
             exclude_appointment_id=apt.id,
         )
 
+        old_date = apt.appointment_date
+        old_time = apt.appointment_time
         apt.appointment_date = canon_date
         apt.appointment_time = canon_time
         apt.status = AppointmentStatus.RESCHEDULED
@@ -215,6 +224,11 @@ def reschedule(
             linked_act.activity_date = canon_date
             linked_act.updated_at = now_iso()
 
+        if (canon_date != old_date or canon_time != old_time) and cp.user:
+            notify_appointment_rescheduled(
+                db, cp.user.id, current_user.name, canon_date, canon_time, related_id=str(apt.id)
+            )
+
         db.commit()
         db.refresh(apt)
     return _serialize(apt)
@@ -231,6 +245,7 @@ def cancel_appointment(
     if apt.status == AppointmentStatus.COMPLETED:
         raise HTTPException(status_code=400, detail="Cannot cancel a completed appointment.")
 
+    old_status = apt.status
     apt.status = AppointmentStatus.CANCELLED
     apt.updated_at = now_iso()
 
@@ -246,12 +261,27 @@ def cancel_appointment(
         linked_act.status = ActivityStatus.CANCELLED
         linked_act.updated_at = now_iso()
 
-    # Notify student if counsellor cancels
-    if current_user.role == UserRole.COUNSELLOR and apt.student and apt.student.user:
-        notify_appointment_cancelled(
-            db, apt.student.user.id,
-            current_user.name, apt.appointment_date
-        )
+    if old_status != AppointmentStatus.CANCELLED:
+        if current_user.role == UserRole.STUDENT:
+            if apt.counsellor and apt.counsellor.user:
+                notify_appointment_cancelled_by_student(
+                    db,
+                    apt.counsellor.user.id,
+                    current_user.name,
+                    apt.appointment_date,
+                    apt.appointment_time,
+                    related_id=str(apt.id),
+                )
+        elif apt.student and apt.student.user:
+            counsellor_name = _appointment_counsellor_name(apt)
+            notify_appointment_cancelled(
+                db,
+                apt.student.user.id,
+                counsellor_name,
+                apt.appointment_date,
+                apt.appointment_time,
+                related_id=str(apt.id),
+            )
 
     db.commit()
     return {"message": "Appointment cancelled."}
@@ -300,12 +330,36 @@ def update_status(
     if new_status == AppointmentStatus.COMPLETED:
         evaluate_achievements(db, apt.student_id)
 
-    # Notify student on confirmation
-    if new_status == AppointmentStatus.CONFIRMED and apt.student and apt.student.user:
-        notify_appointment_confirmed(
-            db, apt.student.user.id,
-            current_user.name, apt.appointment_date, apt.appointment_time
-        )
+    # Notify student only when status actually changes
+    if new_status != old_status and apt.student and apt.student.user:
+        counsellor_name = _appointment_counsellor_name(apt)
+        if new_status == AppointmentStatus.CONFIRMED:
+            notify_appointment_confirmed(
+                db,
+                apt.student.user.id,
+                counsellor_name,
+                apt.appointment_date,
+                apt.appointment_time,
+                related_id=str(apt.id),
+            )
+        elif new_status == AppointmentStatus.CANCELLED:
+            notify_appointment_cancelled(
+                db,
+                apt.student.user.id,
+                counsellor_name,
+                apt.appointment_date,
+                apt.appointment_time,
+                related_id=str(apt.id),
+            )
+        elif new_status == AppointmentStatus.COMPLETED:
+            notify_appointment_completed(
+                db,
+                apt.student.user.id,
+                counsellor_name,
+                apt.appointment_date,
+                apt.appointment_time,
+                related_id=str(apt.id),
+            )
 
     log_action(
         db, "appointment_status_updated",
@@ -325,6 +379,12 @@ def _get_apt_or_404(apt_id: int, db: Session) -> Appointment:
     if not apt:
         raise HTTPException(status_code=404, detail="Appointment not found.")
     return apt
+
+
+def _appointment_counsellor_name(apt: Appointment) -> str:
+    if apt.counsellor and apt.counsellor.user:
+        return apt.counsellor.user.name
+    return "your counsellor"
 
 
 def _check_access(apt: Appointment, user: User) -> None:
