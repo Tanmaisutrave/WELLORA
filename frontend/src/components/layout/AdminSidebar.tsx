@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { WelloraLogo } from '../common/WelloraLogo';
 import { useAuthStore } from '../../store/authStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { toast } from '../../store/toastStore';
 
 const navItems = [
@@ -15,7 +16,7 @@ const navItems = [
   { label: 'Activity Monitoring', icon: Activity, to: '/admin/activities' },
   { label: 'Analytics & Reports', icon: BarChart2, to: '/admin/analytics' },
   { label: 'Contact Enquiries', icon: Mail, to: '/admin/enquiries' },
-  { label: 'Notifications', icon: Bell, to: '/admin/notifications' },
+  { label: 'Notifications', icon: Bell, to: '/admin/notifications', showBadge: true },
 ];
 
 interface AdminSidebarProps {
@@ -26,8 +27,10 @@ interface AdminSidebarProps {
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout } = useAuthStore();
+  const { user, logout } = useAuthStore();
+  const { getUnreadCount } = useNotificationStore();
   const [collapsed, setCollapsed] = useState(false);
+  const unreadCount = user ? getUnreadCount(user.id) : 0;
 
   const handleLogout = () => {
     logout();
@@ -91,7 +94,18 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
                 }`}
               >
                 <item.icon size={17} className="flex-shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && <span className="truncate flex-1">{item.label}</span>}
+                {!collapsed && item.showBadge && unreadCount > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      isActive
+                        ? 'bg-aubergine text-white'
+                        : 'bg-marigold text-aubergine-950'
+                    }`}
+                  >
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
               </Link>
             );
           })}

@@ -8,6 +8,7 @@ import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ApiErrorState } from '../../components/common/ApiErrorState';
 import { TiltCard } from '../../components/common/TiltCard';
 import { toast } from '../../store/toastStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { useApi } from '../../hooks/useApi';
 import { counsellorService } from '../../services/counsellorService';
 import { appointmentService } from '../../services/appointmentService';
@@ -41,6 +42,7 @@ export const Sessions: React.FC = () => {
       await appointmentService.updateStatus(id, status);
       toast.success('Updated', msg);
       refetch();
+      void useNotificationStore.getState().fetchNotifications();
     } catch (err: unknown) {
       toast.error('Failed', getApiErrorMessage(err, 'Please try again.'));
     }

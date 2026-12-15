@@ -8,6 +8,7 @@ import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ApiErrorState } from '../../components/common/ApiErrorState';
 import { TiltCard } from '../../components/common/TiltCard';
 import { toast } from '../../store/toastStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { useApi } from '../../hooks/useApi';
 import { workshopService } from '../../services/workshopService';
 import { getApiErrorMessage } from '../../services/apiClient';
@@ -50,6 +51,7 @@ export const Workshops: React.FC = () => {
         toast.success('Registered!', `You are registered for "${w.title}".`);
       }
       refetch();
+      void useNotificationStore.getState().fetchNotifications();
     } catch (err: unknown) {
       toast.error('Action failed', getApiErrorMessage(err, 'Please try again.'));
     } finally {

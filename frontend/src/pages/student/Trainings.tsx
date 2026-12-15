@@ -6,6 +6,7 @@ import { ProgressBar } from '../../components/common/ProgressBar';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ApiErrorState } from '../../components/common/ApiErrorState';
 import { toast } from '../../store/toastStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { useApi } from '../../hooks/useApi';
 import { trainingService } from '../../services/trainingService';
 import { getApiErrorMessage } from '../../services/apiClient';
@@ -47,6 +48,7 @@ export const Trainings: React.FC = () => {
       toast.success('Enrolled!', `You are now enrolled in "${title}".`);
       refetchT();
       refetchP();
+      void useNotificationStore.getState().fetchNotifications();
     } catch (err: unknown) {
       toast.error('Enrolment failed', getApiErrorMessage(err, 'Please try again.'));
     } finally {
@@ -65,6 +67,7 @@ export const Trainings: React.FC = () => {
         toast.success('Module Completed', `Progress: ${updated.completedModules}/${updated.totalModules} modules.`);
       }
       refetchP();
+      void useNotificationStore.getState().fetchNotifications();
     } catch (err: unknown) {
       toast.error('Update failed', getApiErrorMessage(err, 'Could not update progress.'));
     } finally {

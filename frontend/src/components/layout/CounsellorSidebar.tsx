@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { WelloraLogo } from '../common/WelloraLogo';
 import { useAuthStore } from '../../store/authStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { toast } from '../../store/toastStore';
 
 const navItems = [
@@ -14,7 +15,7 @@ const navItems = [
   { label: 'Chat Workspace', icon: MessageSquare, to: '/counsellor/chat' },
   { label: 'Appointment Calendar', icon: Calendar, to: '/counsellor/calendar' },
   { label: 'My Profile', icon: User, to: '/counsellor/profile' },
-  { label: 'Notifications', icon: Bell, to: '/counsellor/notifications' },
+  { label: 'Notifications', icon: Bell, to: '/counsellor/notifications', showBadge: true },
 ];
 
 interface CounsellorSidebarProps {
@@ -25,8 +26,10 @@ interface CounsellorSidebarProps {
 export const CounsellorSidebar: React.FC<CounsellorSidebarProps> = ({ isOpen, onClose }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout } = useAuthStore();
+  const { user, logout } = useAuthStore();
+  const { getUnreadCount } = useNotificationStore();
   const [collapsed, setCollapsed] = useState(false);
+  const unreadCount = user ? getUnreadCount(user.id) : 0;
 
   const handleLogout = () => {
     logout();
@@ -90,7 +93,18 @@ export const CounsellorSidebar: React.FC<CounsellorSidebarProps> = ({ isOpen, on
                 }`}
               >
                 <item.icon size={17} className="flex-shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && <span className="truncate flex-1">{item.label}</span>}
+                {!collapsed && item.showBadge && unreadCount > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      isActive
+                        ? 'bg-aubergine text-white'
+                        : 'bg-marigold text-aubergine-950'
+                    }`}
+                  >
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
               </Link>
             );
           })}

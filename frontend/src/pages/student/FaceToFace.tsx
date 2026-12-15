@@ -7,6 +7,7 @@ import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ApiErrorState } from '../../components/common/ApiErrorState';
 import { TiltCard } from '../../components/common/TiltCard';
 import { toast } from '../../store/toastStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { useApi } from '../../hooks/useApi';
 import { counsellorService, type AvailableSlotsResponse } from '../../services/counsellorService';
 import { appointmentService } from '../../services/appointmentService';
@@ -89,6 +90,7 @@ export const FaceToFace: React.FC = () => {
       setSelectedTime('');
       setNotes('');
       toast.success('Appointment requested', "Your request has been sent. You'll receive confirmation shortly.");
+      void useNotificationStore.getState().fetchNotifications();
     } catch (err: unknown) {
       const msg = getApiErrorMessage(err, 'This slot is no longer available. Please choose another.');
       setBookingError(msg);

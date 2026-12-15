@@ -17,6 +17,7 @@ import { ApiErrorState } from '../../components/common/ApiErrorState';
 import { TiltCard } from '../../components/common/TiltCard';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from '../../store/toastStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { useApi } from '../../hooks/useApi';
 import { counsellorService, type CounsellorWeeklyAvailability } from '../../services/counsellorService';
 import { appointmentService } from '../../services/appointmentService';
@@ -62,6 +63,7 @@ export const CounsellorDashboard: React.FC = () => {
       toast.success('Request accepted', 'The appointment has been confirmed.');
       refetch();
       refetchPending();
+      void useNotificationStore.getState().fetchNotifications();
     } catch (err: unknown) {
       toast.error('Failed to accept', getApiErrorMessage(err, 'Please try again.'));
     }
@@ -73,6 +75,7 @@ export const CounsellorDashboard: React.FC = () => {
       toast.info('Request declined', 'The appointment has been cancelled.');
       refetch();
       refetchPending();
+      void useNotificationStore.getState().fetchNotifications();
     } catch (err: unknown) {
       toast.error('Failed to decline', getApiErrorMessage(err, 'Please try again.'));
     }

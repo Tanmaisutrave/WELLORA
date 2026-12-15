@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ApiErrorState } from '../../components/common/ApiErrorState';
 import { toast } from '../../store/toastStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { useApi } from '../../hooks/useApi';
 import { appointmentService } from '../../services/appointmentService';
 import { counsellorService, type AvailableSlotsResponse } from '../../services/counsellorService';
@@ -54,6 +55,7 @@ export const Appointments: React.FC = () => {
       await appointmentService.cancel(id);
       toast.success('Appointment cancelled', 'Your appointment has been cancelled.');
       refetch();
+      void useNotificationStore.getState().fetchNotifications();
     } catch {
       toast.error('Failed to cancel', 'Please try again.');
     }
@@ -102,6 +104,7 @@ export const Appointments: React.FC = () => {
       toast.success('Appointment rescheduled', `Moved to ${newDate} at ${newTime}.`);
       setRescheduleApt(null);
       refetch();
+      void useNotificationStore.getState().fetchNotifications();
     } catch (err: unknown) {
       const msg = getApiErrorMessage(err, 'Please choose an available date and time.');
       toast.error('Reschedule failed', msg);

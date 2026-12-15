@@ -1,12 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, ChevronDown, User, Settings, LogOut, Menu, CalendarDays } from 'lucide-react';
+import { Bell, ChevronDown, User, Settings, LogOut, Menu, CalendarDays, RefreshCw } from 'lucide-react';
 import { WelloraLogo } from '../common/WelloraLogo';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
 import { useNotificationStore } from '../../store/notificationStore';
 import { toast } from '../../store/toastStore';
 import { format } from 'date-fns';
+import { formatNotificationDate, getSafeNotificationActionUrl, startNotificationSync } from '../../utils/notifications';
+import type { Notification } from '../../types';
 
 interface DashboardHeaderProps {
   onMenuClick?: () => void;
@@ -16,9 +18,17 @@ interface DashboardHeaderProps {
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onMenuClick, showMenuButton = false,
 }) => {
-  const { user, logout } = useAuthStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
   const {
-    getUnreadCount, getUserNotifications, markAsRead, markAllAsRead, fetchNotifications,
+    getUnreadCount,
+    getUserNotifications,
+    markAsRead,
+    markAllAsRead,
+    fetchNotifications,
+    fetchUnreadCount,
+    isLoading: notifLoading,
+    isMarkingAllRead,
+    error: notifError,
   } = useNotificationStore();
   const navigate = useNavigate();
   const [showNotif, setShowNotif] = useState(false);
@@ -30,9 +40,15 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   const notifications = user ? getUserNotifications(user.id).slice(0, 6) : [];
 
   useEffect(() => {
-    if (user) fetchNotifications(user.id);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+    if (!isAuthenticated || !user?.id) return;
+    return startNotificationSync({
+      userId: user.id,
+      isAuthenticated: () => useAuthStore.getState().isAuthenticated,
+      onInitialFetch: fetchNotifications,
+      onPollUnread: fetchUnreadCount,
+      onFocusRefresh: fetchNotifications,
+    });
+  }, [isAuthenticated, user?.id, fetchNotifications, fetchUnreadCount]);
 
   const settingsPath = user?.role === 'student'
     ? '/student/settings'
@@ -53,6 +69,34 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     logout();
     toast.success('Signed out', 'You have been signed out successfully.');
     navigate('/');
+  };
+
+  const handleNotificationClick = async (n: Notification) => {
+    if (!n.isRead) {
+      const ok = await markAsRead(n.id);
+      if (!ok) {
+        const msg = useNotificationStore.getState().error;
+        if (msg) toast.error('Action failed', msg);
+      }
+    }
+    const safeUrl = getSafeNotificationActionUrl(n.actionUrl);
+    if (safeUrl) {
+      setShowNotif(false);
+      navigate(safeUrl);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    if (!user || isMarkingAllRead) return;
+    const ok = await markAllAsRead(user.id);
+    if (ok) {
+      toast.success('Marked all as read', 'All notifications have been marked as read.');
+    } else {
+      toast.error(
+        'Failed to mark all as read',
+        useNotificationStore.getState().error ?? 'Please try again.'
+      );
+    }
   };
 
   const initials = user?.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() ?? 'U';
@@ -114,19 +158,39 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 <div className="flex items-center justify-between px-4 py-3 border-b border-ice-silver bg-lavender-light/50">
                   <h3 className="text-sm font-ui font-bold text-aubergine">Notifications</h3>
                   {unreadCount > 0 && (
-                    <button onClick={() => user && markAllAsRead(user.id)} className="text-xs font-ui font-semibold text-aubergine hover:underline">
-                      Mark all read
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      disabled={isMarkingAllRead}
+                      className="text-xs font-ui font-semibold text-aubergine hover:underline disabled:opacity-50"
+                    >
+                      {isMarkingAllRead ? 'Marking…' : 'Mark all read'}
                     </button>
                   )}
                 </div>
                 <div className="max-h-72 overflow-y-auto scrollbar-thin">
-                  {notifications.length === 0 ? (
+                  {notifLoading && notifications.length === 0 ? (
+                    <div className="py-8 text-center text-xs font-ui text-secondary-text">
+                      Loading notifications…
+                    </div>
+                  ) : notifError && notifications.length === 0 ? (
+                    <div className="py-6 px-4 text-center space-y-2.5">
+                      <p className="text-xs text-error font-medium">{notifError}</p>
+                      <button
+                        type="button"
+                        onClick={() => user && fetchNotifications(user.id)}
+                        className="inline-flex items-center gap-1.5 text-xs font-ui font-semibold text-aubergine hover:underline"
+                      >
+                        <RefreshCw size={12} /> Try again
+                      </button>
+                    </div>
+                  ) : notifications.length === 0 ? (
                     <div className="py-8 text-center text-sm text-secondary-text">No notifications</div>
                   ) : (
                     notifications.map(n => (
                       <div
                         key={n.id}
-                        onClick={() => markAsRead(n.id)}
+                        onClick={() => handleNotificationClick(n)}
                         className={`px-4 py-3 border-b border-ice-silver/60 cursor-pointer hover:bg-lavender-light/50 transition-colors ${
                           !n.isRead ? 'bg-lavender-light/60' : ''
                         }`}
@@ -137,7 +201,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                             <p className="text-xs font-ui font-semibold text-aubergine">{n.title}</p>
                             <p className="text-xs text-secondary-text mt-0.5 line-clamp-2">{n.message}</p>
                             <p className="text-[10px] text-secondary-text/70 mt-1">
-                              {format(new Date(n.createdAt), 'MMM d, h:mm a')}
+                              {formatNotificationDate(n.createdAt)}
                             </p>
                           </div>
                         </div>

@@ -7,6 +7,7 @@ import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ApiErrorState } from '../../components/common/ApiErrorState';
 import { TiltCard } from '../../components/common/TiltCard';
 import { toast } from '../../store/toastStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { useApi } from '../../hooks/useApi';
 import { counsellorService } from '../../services/counsellorService';
 import { appointmentService } from '../../services/appointmentService';
@@ -44,6 +45,7 @@ export const LiveCounselling: React.FC = () => {
       });
       setRequested(prev => [...prev, selectedCounsellor.id]);
       toast.success('Session requested', "The counsellor has been notified. You'll be connected shortly.");
+      void useNotificationStore.getState().fetchNotifications();
     } catch (err: unknown) {
       toast.error('Request failed', getApiErrorMessage(err, 'Please try again.'));
     }
