@@ -674,3 +674,400 @@ class TestNotificationSafetyAndAuthorization:
         assert _user_notifs(client, c_token) == []
         assert db.query(Notification).count() == 0
 
+
+class TestWorkshopNotificationTriggers:
+    def _create_workshop(self, db, *, capacity: int = 2, registered_count: int = 0) -> int:
+        from app.models.workshop import Workshop, WorkshopCategory, WorkshopStatus, WorkshopMode
+        from app.utils.helpers import now_iso
+
+        ts = now_iso()
+        w = Workshop(
+            title="Resilience Workshop",
+            description="Coping tools",
+            facilitator="Dr. Mitchell",
+            category=WorkshopCategory.RESILIENCE,
+            workshop_date="2027-04-10",
+            workshop_time="14:00",
+            duration_minutes=90,
+            location="Room 202",
+            mode=WorkshopMode.IN_PERSON,
+            capacity=capacity,
+            registered_count=registered_count,
+            status=WorkshopStatus.UPCOMING,
+            is_active=True,
+            created_at=ts,
+            updated_at=ts,
+        )
+        db.add(w)
+        db.commit()
+        db.refresh(w)
+        return w.id
+
+    def test_workshop_registration_waitlist_and_fifo_promotion(
+        self, client, db, student_user, student_user_2
+    ):
+        from app.core.security import hash_password
+        from app.models.user import User, UserRole, StudentProfile
+        from app.models.workshop import Workshop, WorkshopRegistration, RegistrationStatus
+        from app.utils.helpers import now_iso
+
+        s1, _ = student_user
+        s2, sp2 = student_user_2
+        ts = now_iso()
+
+        # Third student on waitlist behind s2
+        s3 = User(
+            email="teststudent3@wellora.edu",
+            password_hash=hash_password("Student@1234"),
+            name="Test Student 3", role=UserRole.STUDENT,
+            is_active=True, created_at=ts, updated_at=ts,
+        )
+        db.add(s3)
+        db.flush()
+        sp3 = StudentProfile(
+            user_id=s3.id, student_number="TSTEST003",
+            department="Law", year_of_study="3rd Year",
+            created_at=ts, updated_at=ts,
+        )
+        db.add(sp3)
+        db.commit()
+
+        w_id = self._create_workshop(db, capacity=1, registered_count=0)
+
+        t1 = get_token(client, s1.email, "Student@1234")
+        t2 = get_token(client, s2.email, "Student@1234")
+        t3 = get_token(client, s3.email, "Student@1234")
+
+        # s1 registers -> confirmed seat
+        r1 = client.post(f"/api/v1/workshops/{w_id}/register", headers=auth_headers(t1))
+        assert r1.status_code == 201
+        assert r1.json()["status"] == "registered"
+
+        # Duplicate registration -> 409 and no duplicate notification
+        assert client.post(f"/api/v1/workshops/{w_id}/register", headers=auth_headers(t1)).status_code == 409
+        n1 = _user_notifs(client, t1)
+        assert len(n1) == 1
+        assert n1[0]["title"] == "Workshop Registration Confirmed"
+        assert n1[0]["category"] == "workshop"
+
+        # s2 and s3 join waitlist in order
+        r2 = client.post(f"/api/v1/workshops/{w_id}/register", headers=auth_headers(t2))
+        assert r2.status_code == 201
+        assert r2.json()["status"] == "waitlisted"
+        r3 = client.post(f"/api/v1/workshops/{w_id}/register", headers=auth_headers(t3))
+        assert r3.status_code == 201
+        assert r3.json()["status"] == "waitlisted"
+
+        n2 = _user_notifs(client, t2)
+        assert len(n2) == 1
+        assert n2[0]["title"] == "Added to Workshop Waitlist"
+
+        # s1 unregisters -> seat opens -> ONLY FIFO student s2 promoted, s3 remains waitlisted
+        assert client.delete(f"/api/v1/workshops/{w_id}/register", headers=auth_headers(t1)).status_code == 200
+
+        db.expire_all()
+        w = db.get(Workshop, w_id)
+        assert w.registered_count == 1
+        reg_s2 = db.query(WorkshopRegistration).filter_by(workshop_id=w_id, student_id=sp2.id).one()
+        reg_s3 = db.query(WorkshopRegistration).filter_by(workshop_id=w_id, student_id=sp3.id).one()
+        assert reg_s2.status == RegistrationStatus.REGISTERED
+        assert reg_s3.status == RegistrationStatus.WAITLISTED
+
+        n2_after = _user_notifs(client, t2)
+        assert len(n2_after) == 2
+        assert n2_after[0]["title"] == "Workshop Seat Available – Confirmed"
+        n3_after = _user_notifs(client, t3)
+        assert len(n3_after) == 1
+        assert n3_after[0]["title"] == "Added to Workshop Waitlist"
+
+    def test_workshop_update_and_cancellation_notifications_and_dedup(
+        self, client, db, admin_user, student_user, student_user_2
+    ):
+        w_id = self._create_workshop(db, capacity=1, registered_count=0)
+        s1, _ = student_user
+        s2, _ = student_user_2
+        t1 = get_token(client, s1.email, "Student@1234")
+        t2 = get_token(client, s2.email, "Student@1234")
+        adm_t = get_token(client, admin_user.email, "Admin@1234")
+
+        assert client.post(f"/api/v1/workshops/{w_id}/register", headers=auth_headers(t1)).status_code == 201
+        assert client.post(f"/api/v1/workshops/{w_id}/register", headers=auth_headers(t2)).status_code == 201
+
+        # Unchanged update creates no notification
+        assert client.patch(
+            f"/api/v1/workshops/{w_id}",
+            headers=auth_headers(adm_t),
+            json={"location": "Room 202"},
+        ).status_code == 200
+        assert len(_user_notifs(client, t1)) == 1
+        assert len(_user_notifs(client, t2)) == 1
+
+        # Meaningful detail change notifies both registered and waitlisted students
+        assert client.patch(
+            f"/api/v1/workshops/{w_id}",
+            headers=auth_headers(adm_t),
+            json={"location": "Auditorium B", "time": "15:30"},
+        ).status_code == 200
+        n1_upd = _user_notifs(client, t1)
+        n2_upd = _user_notifs(client, t2)
+        assert len(n1_upd) == 2
+        assert n1_upd[0]["title"] == "Workshop Details Updated"
+        assert "location" in n1_upd[0]["message"]
+        assert len(n2_upd) == 2
+
+        # Cancelling workshop notifies once; repeat cancel does not duplicate
+        assert client.patch(
+            f"/api/v1/workshops/{w_id}",
+            headers=auth_headers(adm_t),
+            json={"status": "cancelled"},
+        ).status_code == 200
+        assert client.patch(
+            f"/api/v1/workshops/{w_id}",
+            headers=auth_headers(adm_t),
+            json={"status": "cancelled"},
+        ).status_code == 200
+
+        n1_can = _user_notifs(client, t1)
+        assert len(n1_can) == 3
+        assert sum(1 for n in n1_can if n["title"] == "Workshop Cancelled") == 1
+        assert sum(1 for n in _user_notifs(client, t2) if n["title"] == "Workshop Cancelled") == 1
+
+
+class TestTrainingNotificationTriggers:
+    def _create_training(self, db, *, module_count: int = 3) -> int:
+        from app.models.training import Training, TrainingCategory, TrainingLevel, TrainingStatus
+        from app.utils.helpers import now_iso
+
+        ts = now_iso()
+        t = Training(
+            title="Peer Support Essentials",
+            description="Training modules",
+            category=TrainingCategory.PEER_SUPPORT,
+            instructor="Dr. Okafor",
+            duration_hours=6,
+            module_count=module_count,
+            level=TrainingLevel.BEGINNER,
+            enrolled_count=0,
+            capacity=20,
+            start_date="2027-01-10",
+            end_date="2027-03-10",
+            status=TrainingStatus.ACTIVE,
+            is_active=True,
+            created_at=ts,
+            updated_at=ts,
+        )
+        db.add(t)
+        db.commit()
+        db.refresh(t)
+        return t.id
+
+    def test_training_enrol_module_completion_and_certificate_notifications_with_dedup(
+        self, client, db, student_user
+    ):
+        s_user, _ = student_user
+        t_id = self._create_training(db, module_count=3)
+        token = get_token(client, s_user.email, "Student@1234")
+
+        # 1. Enrol -> 1 enrollment notification (duplicate enrol -> 409, no extra notif)
+        assert client.post(f"/api/v1/trainings/{t_id}/enrol", headers=auth_headers(token)).status_code == 201
+        assert client.post(f"/api/v1/trainings/{t_id}/enrol", headers=auth_headers(token)).status_code == 409
+        notifs = _user_notifs(client, token)
+        assert [n["title"] for n in notifs] == ["Training Enrollment Confirmed"]
+        assert notifs[0]["category"] == "training"
+
+        # 2. Module 1/3 completed -> module notification; repeat 1/3 -> no duplicate
+        assert client.patch(
+            f"/api/v1/trainings/{t_id}/progress",
+            headers=auth_headers(token),
+            json={"completed_modules": 1},
+        ).status_code == 200
+        assert client.patch(
+            f"/api/v1/trainings/{t_id}/progress",
+            headers=auth_headers(token),
+            json={"completed_modules": 1},
+        ).status_code == 200
+        notifs = _user_notifs(client, token)
+        assert len(notifs) == 2
+        assert any(n["title"] == "Training Module Completed" and "1 of 3" in n["message"] for n in notifs)
+
+        # 3. Complete all 3/3 -> training completed + certificate available; repeat 3/3 -> no duplicates
+        resp_done = client.patch(
+            f"/api/v1/trainings/{t_id}/progress",
+            headers=auth_headers(token),
+            json={"completed_modules": 3},
+        )
+        assert resp_done.status_code == 200
+        cert_id = resp_done.json()["certificate_id"]
+        assert cert_id is not None
+
+        assert client.patch(
+            f"/api/v1/trainings/{t_id}/progress",
+            headers=auth_headers(token),
+            json={"completed_modules": 3},
+        ).status_code == 200
+
+        notifs = _user_notifs(client, token)
+        titles = [n["title"] for n in notifs]
+        assert titles.count("Training Enrollment Confirmed") == 1
+        assert titles.count("Training Module Completed") == 1
+        assert titles.count("Training Completed") == 1
+        assert titles.count("Training Certificate Available") == 1
+        cert_notif = next(n for n in notifs if n["title"] == "Training Certificate Available")
+        assert cert_id in cert_notif["message"]
+
+
+class TestAchievementNotificationTriggers:
+    def test_automatic_achievement_unlock_notifies_once_without_duplicates(
+        self, client, db, student_user
+    ):
+        from app.models.activity import Achievement
+        from app.utils.helpers import now_iso
+
+        s_user, sp = student_user
+        ts = now_iso()
+        ach = Achievement(
+            title="First Step",
+            description="Completed your first wellbeing activity",
+            icon="🌱",
+            category="Getting Started",
+            trigger_type="total_activities",
+            trigger_value=1,
+            is_active=True,
+            created_at=ts,
+            updated_at=ts,
+        )
+        db.add(ach)
+        db.commit()
+        db.refresh(ach)
+
+        token = get_token(client, s_user.email, "Student@1234")
+
+        # First self-help activity unlocks the achievement and creates 1 notification
+        r1 = client.post(
+            "/api/v1/activities/my/self-help",
+            headers=auth_headers(token),
+            json={"title": "Box Breathing", "category": "Self-Help", "duration_minutes": 5, "related_id": "1"},
+        )
+        assert r1.status_code == 201
+
+        # Second self-help activity re-evaluates achievements -> must NOT duplicate notification
+        r2 = client.post(
+            "/api/v1/activities/my/self-help",
+            headers=auth_headers(token),
+            json={"title": "Body Scan", "category": "Self-Help", "duration_minutes": 10, "related_id": "2"},
+        )
+        assert r2.status_code == 201
+
+        # Direct re-evaluation inside same session also produces zero duplicate notifications
+        from app.api.v1.endpoints.activities import evaluate_achievements
+        evaluate_achievements(db, sp.id)
+        db.commit()
+
+        notifs = _user_notifs(client, token)
+        assert len(notifs) == 1
+        assert notifs[0]["title"] == "Achievement Unlocked: First Step"
+        assert notifs[0]["category"] == "activity"
+        assert notifs[0]["action_url"] == "/student/activities"
+        assert notifs[0]["related_id"] == f"achievement:{ach.id}"
+
+
+class TestNotificationPreferences:
+    def test_disabled_in_app_preference_blocks_category_while_enabled_categories_work(
+        self, client, db, student_user, counsellor_user
+    ):
+        from app.models.workshop import Workshop, WorkshopCategory, WorkshopStatus, WorkshopMode
+        from app.utils.helpers import now_iso
+
+        s_user, _ = student_user
+        c_user, cp = counsellor_user
+        ts = now_iso()
+
+        w = Workshop(
+            title="Mindful Break",
+            description="Short session",
+            facilitator="Dr. Mitchell",
+            category=WorkshopCategory.MINDFULNESS,
+            workshop_date="2027-04-20",
+            workshop_time="11:00",
+            duration_minutes=60,
+            location="Room 101",
+            mode=WorkshopMode.IN_PERSON,
+            capacity=10,
+            registered_count=0,
+            status=WorkshopStatus.UPCOMING,
+            is_active=True,
+            created_at=ts,
+            updated_at=ts,
+        )
+        db.add(w)
+        db.commit()
+
+        s_token = get_token(client, s_user.email, "Student@1234")
+        c_token = get_token(client, c_user.email, "Counsel@1234")
+
+        # Student disables workshop notifications, keeps appointments enabled; counsellor disables appointments
+        assert client.patch(
+            "/api/v1/students/notification-preferences",
+            headers=auth_headers(s_token),
+            json={"workshops": False, "appointments": True, "email": False},
+        ).status_code == 200
+        c_user.notif_appointments = False
+        db.commit()
+
+        # Student registers for workshop -> succeeds (201) but no workshop notification created
+        assert client.post(f"/api/v1/workshops/{w.id}/register", headers=auth_headers(s_token)).status_code == 201
+        assert _user_notifs(client, s_token) == []
+
+        # Student books appointment -> counsellor opted out of appointments, so counsellor gets 0 notifications
+        book_resp = client.post(
+            "/api/v1/appointments/",
+            headers=auth_headers(s_token),
+            json={"counsellor_id": cp.id, "appointment_type": "face-to-face", "date": "2027-04-22", "time": "10:00"},
+        )
+        assert book_resp.status_code == 201
+        apt_id = book_resp.json()["id"]
+        assert _user_notifs(client, c_token) == []
+
+        # Counsellor confirms appointment -> student has appointments enabled, so student gets notification
+        assert client.patch(
+            f"/api/v1/appointments/{apt_id}/status",
+            headers=auth_headers(c_token),
+            json={"status": "confirmed"},
+        ).status_code == 200
+        s_notifs = _user_notifs(client, s_token)
+        assert len(s_notifs) == 1
+        assert s_notifs[0]["title"] == "Appointment Confirmed"
+
+    def test_missing_or_null_preference_defaults_to_enabled(self, db, student_user):
+        from app.models.notification import NotificationCategory
+        from app.models.user import User, UserRole
+        from app.services.notification_service import (
+            create_notification,
+            is_in_app_notification_enabled,
+        )
+
+        # In-memory User with None preference value -> defaults to enabled (True)
+        user_with_none = User(
+            email="nullpref@wellora.edu",
+            password_hash="x",
+            name="Null Pref",
+            role=UserRole.STUDENT,
+            is_active=True,
+            notif_workshops=None,
+        )
+        assert is_in_app_notification_enabled(user_with_none, NotificationCategory.WORKSHOP) is True
+
+        # Persisted user: ACTIVITY has no notif_* column on User -> defaults to enabled
+        s_user, _ = student_user
+        n_act = create_notification(
+            db,
+            s_user.id,
+            title="Activity Notice",
+            message="Default enabled when unmapped",
+            category=NotificationCategory.ACTIVITY,
+        )
+        db.commit()
+
+        assert n_act is not None
+
+

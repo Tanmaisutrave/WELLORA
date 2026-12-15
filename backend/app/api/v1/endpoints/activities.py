@@ -18,10 +18,11 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.dependencies.auth import require_student, require_admin
-from app.models.user import User
+from app.models.user import StudentProfile, User
 from app.models.activity import StudentActivity, Achievement, StudentAchievement, ActivityStatus, ActivityType
 from app.models.training import TrainingEnrollment, EnrollmentStatus
 from app.models.workshop import WorkshopRegistration, RegistrationStatus
+from app.services.notification_service import notify_achievement_unlocked
 from app.utils.helpers import now_iso
 
 router = APIRouter(prefix="/activities", tags=["Activities"])
@@ -529,16 +530,27 @@ def evaluate_achievements(db: Session, student_id: int) -> None:
         "trainings_enrolled": trainings_enrolled,
         "trainings_completed": trainings_completed,
     }
+    sp = db.get(StudentProfile, student_id)
     ts = now_iso()
+    earned_date = ts[:10]
     for ach in active_achievements:
         if ach.id in earned_ids:
             continue
         current_val = metrics.get(ach.trigger_type, 0)
         if current_val >= ach.trigger_value:
+            earned_ids.add(ach.id)
             db.add(StudentAchievement(
                 student_id=student_id,
                 achievement_id=ach.id,
-                earned_at=ts,
+                earned_at=earned_date,
                 created_at=ts,
                 updated_at=ts,
             ))
+            if sp and sp.user_id:
+                notify_achievement_unlocked(
+                    db,
+                    sp.user_id,
+                    ach.title,
+                    ach.description,
+                    achievement_id=ach.id,
+                )

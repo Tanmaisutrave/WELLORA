@@ -16,7 +16,12 @@ from app.models.training import (
 )
 from app.models.activity import StudentActivity, ActivityType, ActivityStatus
 from app.schemas.training import CreateTrainingRequest, UpdateTrainingRequest, UpdateProgressRequest
-from app.services.notification_service import notify_training_enrollment
+from app.services.notification_service import (
+    notify_training_certificate_available,
+    notify_training_completed,
+    notify_training_enrollment,
+    notify_training_module_completed,
+)
 from app.api.v1.endpoints.activities import evaluate_achievements
 from app.utils.helpers import now_iso
 
@@ -167,7 +172,7 @@ def enrol_training(
     )
     db.add(activity)
 
-    notify_training_enrollment(db, current_user.id, t.title)
+    notify_training_enrollment(db, current_user.id, t.title, training_id=t.id)
     db.flush()
     evaluate_achievements(db, sp.id)
     db.commit()
@@ -192,9 +197,12 @@ def update_progress(
         raise HTTPException(status_code=404, detail="Progress record not found. Enrol first.")
 
     t = db.get(Training, training_id)
+    if payload.completed_modules < 0:
+        raise HTTPException(status_code=400, detail="Completed modules cannot be negative.")
     if payload.completed_modules > t.module_count:
         raise HTTPException(status_code=400, detail="Completed modules exceeds total modules.")
 
+    old_completed = prog.completed_modules
     prog.completed_modules = payload.completed_modules
     prog.last_accessed = now_iso()
     prog.updated_at = now_iso()
@@ -207,10 +215,25 @@ def update_progress(
         )
     ).scalar_one_or_none()
 
+    if payload.completed_modules > old_completed and payload.completed_modules < t.module_count:
+        notify_training_module_completed(
+            db,
+            current_user.id,
+            t.title,
+            payload.completed_modules,
+            t.module_count,
+            training_id=t.id,
+        )
+
     if enroll:
         if payload.completed_modules == t.module_count:
+            newly_completed = enroll.status != EnrollmentStatus.COMPLETED
             enroll.status = EnrollmentStatus.COMPLETED
-            enroll.completed_date = now_iso()[:10]
+            if not enroll.completed_date:
+                enroll.completed_date = now_iso()[:10]
+
+            if newly_completed:
+                notify_training_completed(db, current_user.id, t.title, training_id=t.id)
 
             # Issue certificate if not already issued
             if not enroll.certificate_id:
@@ -224,6 +247,9 @@ def update_progress(
                 db.add(cert)
                 db.flush()
                 enroll.certificate_id = cert.id
+                notify_training_certificate_available(
+                    db, current_user.id, t.title, cert_number, training_id=t.id
+                )
 
             # Sync linked StudentActivity status
             linked_act = db.execute(
@@ -238,7 +264,7 @@ def update_progress(
                 linked_act.updated_at = now_iso()
             db.flush()
             evaluate_achievements(db, sp.id)
-        elif payload.completed_modules > 0:
+        elif payload.completed_modules > 0 and enroll.status != EnrollmentStatus.COMPLETED:
             enroll.status = EnrollmentStatus.IN_PROGRESS
 
     db.commit()

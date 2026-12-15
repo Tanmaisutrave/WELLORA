@@ -9,11 +9,17 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.dependencies.auth import get_current_user, require_student, require_admin
-from app.models.user import User, UserRole
+from app.models.user import StudentProfile, User, UserRole
 from app.models.workshop import Workshop, WorkshopRegistration, RegistrationStatus, WorkshopStatus
 from app.models.activity import StudentActivity, ActivityType, ActivityStatus
 from app.schemas.workshop import CreateWorkshopRequest, UpdateWorkshopRequest
-from app.services.notification_service import notify_workshop_registration
+from app.services.notification_service import (
+    notify_workshop_cancelled,
+    notify_workshop_registration,
+    notify_workshop_updated,
+    notify_workshop_waitlist_promoted,
+    notify_workshop_waitlisted,
+)
 from app.utils.helpers import now_iso
 
 router = APIRouter(prefix="/workshops", tags=["Workshops"])
@@ -115,7 +121,9 @@ def register_workshop(
     if not sp:
         raise HTTPException(status_code=404, detail="Student profile not found.")
 
-    w = db.get(Workshop, workshop_id)
+    w = db.execute(
+        select(Workshop).where(Workshop.id == workshop_id).with_for_update()
+    ).scalar_one_or_none()
     if not w or not w.is_active:
         raise HTTPException(status_code=404, detail="Workshop not found.")
     if w.status == WorkshopStatus.COMPLETED or w.status == WorkshopStatus.CANCELLED:
@@ -162,7 +170,10 @@ def register_workshop(
     db.add(activity)
 
     # Notification
-    notify_workshop_registration(db, current_user.id, w.title)
+    if reg_status == RegistrationStatus.REGISTERED:
+        notify_workshop_registration(db, current_user.id, w.title, workshop_id=w.id)
+    else:
+        notify_workshop_waitlisted(db, current_user.id, w.title, workshop_id=w.id)
     db.commit()
 
     return {"message": "Successfully registered.", "status": reg_status.value}
@@ -175,6 +186,9 @@ def unregister_workshop(
     db: Session = Depends(get_db),
 ):
     sp = current_user.student_profile
+    w = db.execute(
+        select(Workshop).where(Workshop.id == workshop_id).with_for_update()
+    ).scalar_one_or_none()
     reg = db.execute(
         select(WorkshopRegistration).where(
             WorkshopRegistration.workshop_id == workshop_id,
@@ -184,11 +198,14 @@ def unregister_workshop(
     if not reg:
         raise HTTPException(status_code=404, detail="Registration not found.")
 
-    w = db.get(Workshop, workshop_id)
-    if w and reg.status == RegistrationStatus.REGISTERED:
-        w.registered_count = max(0, w.registered_count - 1)
-
+    was_registered = reg.status == RegistrationStatus.REGISTERED
     db.delete(reg)
+    db.flush()
+
+    if w and was_registered:
+        w.registered_count = max(0, w.registered_count - 1)
+        _promote_waitlisted_students(db, w)
+
     db.commit()
     return {"message": "Unregistered from workshop."}
 
@@ -218,30 +235,151 @@ def create_workshop(payload: CreateWorkshopRequest, db: Session = Depends(get_db
 @router.patch("/{workshop_id}", dependencies=[Depends(require_admin)])
 def update_workshop(workshop_id: int, payload: UpdateWorkshopRequest, db: Session = Depends(get_db)):
     from app.models.workshop import WorkshopMode
-    w = db.get(Workshop, workshop_id)
+    w = db.execute(
+        select(Workshop).where(Workshop.id == workshop_id).with_for_update()
+    ).scalar_one_or_none()
     if not w:
         raise HTTPException(status_code=404, detail="Workshop not found.")
+
+    old_snapshot = {
+        "title": w.title,
+        "description": w.description,
+        "facilitator": w.facilitator,
+        "date": w.workshop_date,
+        "time": w.workshop_time,
+        "duration_minutes": w.duration_minutes,
+        "location": w.location,
+        "mode": w.mode,
+        "status": w.status,
+    }
+    old_capacity = w.capacity
+
     for field, value in payload.model_dump(exclude_none=True).items():
         if field == "date":
             w.workshop_date = value
         elif field == "time":
             w.workshop_time = value
         elif field == "mode":
-            w.mode = WorkshopMode(value)
+            try:
+                w.mode = WorkshopMode(value)
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid workshop mode: {value}")
         elif field == "status":
-            w.status = WorkshopStatus(value)
+            try:
+                w.status = WorkshopStatus(value)
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid workshop status: {value}")
         else:
             setattr(w, field, value)
+
+    became_cancelled = (
+        w.status == WorkshopStatus.CANCELLED
+        and old_snapshot["status"] != WorkshopStatus.CANCELLED
+    )
+    field_labels = {
+        "title": "title",
+        "description": "description",
+        "facilitator": "facilitator",
+        "date": "date",
+        "time": "time",
+        "duration_minutes": "duration",
+        "location": "location",
+        "mode": "mode",
+        "status": "status",
+    }
+    new_snapshot = {
+        "title": w.title,
+        "description": w.description,
+        "facilitator": w.facilitator,
+        "date": w.workshop_date,
+        "time": w.workshop_time,
+        "duration_minutes": w.duration_minutes,
+        "location": w.location,
+        "mode": w.mode,
+        "status": w.status,
+    }
+    changed_fields = [
+        label for key, label in field_labels.items() if new_snapshot[key] != old_snapshot[key]
+    ]
+
     w.updated_at = now_iso()
+
+    if became_cancelled:
+        for reg in _active_workshop_registrations(db, w.id):
+            notify_workshop_cancelled(db, reg.student.user.id, w.title, w.workshop_date, workshop_id=w.id)
+    else:
+        if changed_fields and w.is_active:
+            for reg in _active_workshop_registrations(db, w.id):
+                notify_workshop_updated(db, reg.student.user.id, w.title, changed_fields, workshop_id=w.id)
+        if w.capacity > old_capacity and w.is_active:
+            _promote_waitlisted_students(db, w)
+
     db.commit()
     return _fmt_workshop(w)
 
 
 @router.delete("/{workshop_id}", dependencies=[Depends(require_admin)])
 def archive_workshop(workshop_id: int, db: Session = Depends(get_db)):
-    w = db.get(Workshop, workshop_id)
+    w = db.execute(
+        select(Workshop).where(Workshop.id == workshop_id).with_for_update()
+    ).scalar_one_or_none()
     if not w:
         raise HTTPException(status_code=404, detail="Workshop not found.")
+    was_active = w.is_active
     w.is_active = False
+    w.updated_at = now_iso()
+    if was_active and w.status in (WorkshopStatus.UPCOMING, WorkshopStatus.ONGOING):
+        for reg in _active_workshop_registrations(db, w.id):
+            notify_workshop_cancelled(db, reg.student.user.id, w.title, w.workshop_date, workshop_id=w.id)
     db.commit()
     return {"message": "Workshop archived."}
+
+
+def _active_workshop_registrations(db: Session, workshop_id: int) -> list[WorkshopRegistration]:
+    return (
+        db.execute(
+            select(WorkshopRegistration)
+            .join(StudentProfile, WorkshopRegistration.student_id == StudentProfile.id)
+            .join(User, StudentProfile.user_id == User.id)
+            .where(
+                WorkshopRegistration.workshop_id == workshop_id,
+                WorkshopRegistration.status.in_([RegistrationStatus.REGISTERED, RegistrationStatus.WAITLISTED]),
+                User.is_active == True,
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+
+def _promote_waitlisted_students(db: Session, w: Workshop) -> int:
+    """Promote eligible FIFO waitlisted students while seats remain available."""
+    if not w.is_active or w.status not in (WorkshopStatus.UPCOMING, WorkshopStatus.ONGOING):
+        return 0
+    available_seats = w.capacity - w.registered_count
+    if available_seats <= 0:
+        return 0
+
+    waitlisted = (
+        db.execute(
+            select(WorkshopRegistration)
+            .join(StudentProfile, WorkshopRegistration.student_id == StudentProfile.id)
+            .join(User, StudentProfile.user_id == User.id)
+            .where(
+                WorkshopRegistration.workshop_id == w.id,
+                WorkshopRegistration.status == RegistrationStatus.WAITLISTED,
+                User.is_active == True,
+            )
+            .order_by(WorkshopRegistration.registered_at.asc(), WorkshopRegistration.id.asc())
+            .limit(available_seats)
+        )
+        .scalars()
+        .all()
+    )
+    ts = now_iso()
+    for w_reg in waitlisted:
+        w_reg.status = RegistrationStatus.REGISTERED
+        w_reg.updated_at = ts
+        w.registered_count += 1
+        notify_workshop_waitlist_promoted(db, w_reg.student.user.id, w.title, workshop_id=w.id)
+    return len(waitlisted)
